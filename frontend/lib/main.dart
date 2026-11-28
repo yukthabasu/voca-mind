@@ -1,3 +1,5 @@
+import 'design/voca_widgets.dart';
+import 'design/voca_theme.dart';
 import 'admin_api.dart';
 import 'admin_dashboard_screen.dart';
 import 'professional_dashboard_screen.dart';
@@ -31,10 +33,9 @@ class VocaMindApp extends StatelessWidget {
     return MaterialApp(
       title: 'Voca Mind',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF6750A4)),
-        useMaterial3: true,
-      ),
+      theme: VocaTheme.light,
+      darkTheme: VocaTheme.dark,
+      themeMode: ThemeMode.system,
       home: const AuthGate(),
     );
   }
@@ -263,7 +264,11 @@ class AccountMessageScreen extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(icon, size: 76, color: const Color(0xFF6750A4)),
+              Icon(
+                icon,
+                size: 76,
+                color: Theme.of(context).colorScheme.primary,
+              ),
               const SizedBox(height: 24),
               Text(
                 title,
@@ -305,26 +310,31 @@ class HomeScreen extends StatelessWidget {
   void _openSettings(BuildContext context) {
     Navigator.push(
       context,
-      MaterialPageRoute(builder: (context) => const SettingsScreen()),
+      MaterialPageRoute(builder: (_) => const SettingsScreen()),
     );
   }
 
   void _openChat(BuildContext context) {
     Navigator.push(
       context,
-      MaterialPageRoute(builder: (context) => const ChatScreen()),
+      MaterialPageRoute(builder: (_) => const ChatScreen()),
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
     final user = FirebaseAuth.instance.currentUser;
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text(
-          'Voca Mind',
-          style: TextStyle(fontWeight: FontWeight.bold),
+        title: const Row(
+          children: [
+            VocaLogo(size: 36),
+            SizedBox(width: 12),
+            Text('voca mind'),
+          ],
         ),
         actions: [
           IconButton(
@@ -334,104 +344,105 @@ class HomeScreen extends StatelessWidget {
           ),
           IconButton(
             tooltip: 'Logout',
-            icon: const Icon(Icons.logout),
+            icon: const Icon(Icons.logout_rounded),
             onPressed: () => _signOut(context),
           ),
         ],
       ),
-      body: Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Container(
-                height: 125,
-                width: 125,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFEDE7F6),
-                  borderRadius: BorderRadius.circular(35),
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 640),
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(22, 18, 22, 32),
+              children: [
+                Text(
+                  'Your personal space',
+                  style: theme.textTheme.headlineMedium,
                 ),
-                child: const Icon(
-                  Icons.psychology,
-                  size: 85,
-                  color: Color(0xFF6750A4),
-                ),
-              ),
-              const SizedBox(height: 28),
-              const Text(
-                'Welcome to Voca Mind!',
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                user?.email ?? 'Signed in successfully',
-                textAlign: TextAlign.center,
-                style: const TextStyle(color: Colors.grey, fontSize: 15),
-              ),
-              const SizedBox(height: 35),
-              SizedBox(
-                width: double.infinity,
-                height: 55,
-                child: FilledButton.icon(
-                  onPressed: () => _openChat(context),
-                  icon: const Icon(Icons.chat_bubble_outline),
-                  label: const Text(
-                    'Start AI Chat',
-                    style: TextStyle(fontSize: 16),
+                const SizedBox(height: 6),
+                Text(
+                  user?.email ?? 'Welcome to Voca Mind',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: colors.onSurfaceVariant,
                   ),
                 ),
-              ),
-              const SizedBox(height: 14),
-              SizedBox(
-                width: double.infinity,
-                height: 55,
-                child: OutlinedButton.icon(
-                  onPressed: () => _openSettings(context),
-                  icon: const Icon(Icons.person_outline),
-                  label: const Text('Profile & Settings'),
-                ),
-              ),
-
-              const SizedBox(height: 14),
-              SizedBox(
-                width: double.infinity,
-                height: 55,
-                child: OutlinedButton.icon(
-                  onPressed: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => const GuardianManagementScreen(),
+                const SizedBox(height: 24),
+                VocaBanner(
+                  title: 'How are you feeling today?',
+                  subtitle:
+                      'Share what is on your mind, at your own pace. '
+                      'You do not need to have the right words.',
+                  action: SizedBox(
+                    width: double.infinity,
+                    child: FilledButton.icon(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: Colors.white,
+                        foregroundColor: const Color(0xFF51416F),
+                      ),
+                      onPressed: () => _openChat(context),
+                      icon: const Icon(Icons.chat_bubble_outline),
+                      label: const Text('Start a conversation'),
                     ),
                   ),
-                  icon: const Icon(Icons.shield_outlined),
-                  label: const Text('Guardian Management'),
                 ),
-              ),
-              const SizedBox(height: 14),
-              SizedBox(
-                width: double.infinity,
-                height: 55,
-                child: OutlinedButton.icon(
-                  onPressed: () => Navigator.push(
+                const SizedBox(height: 28),
+                const VocaSectionHeading(
+                  title: 'Your space',
+                  subtitle: 'Choose what feels right for you today.',
+                ),
+                const SizedBox(height: 12),
+                VocaFeatureCard(
+                  title: 'Professional support',
+                  subtitle:
+                      'Request support from a platform-verified '
+                      'mental health professional.',
+                  icon: Icons.medical_services_outlined,
+                  onTap: () => Navigator.push(
                     context,
                     MaterialPageRoute(
                       builder: (_) =>
                           const ProfessionalDashboardScreen(role: 'client'),
                     ),
                   ),
-                  icon: const Icon(Icons.medical_services_outlined),
-                  label: const Text('Professional Support'),
                 ),
-              ),
-              const SizedBox(height: 28),
-              const Text(
-                'Your personal AI conversational assistant',
-                textAlign: TextAlign.center,
-                style: TextStyle(color: Colors.grey, fontSize: 14),
-              ),
-            ],
+                VocaFeatureCard(
+                  title: 'Guardian management',
+                  subtitle: 'Choose who can receive your wellbeing updates.',
+                  icon: Icons.shield_outlined,
+                  secondary: true,
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const GuardianManagementScreen(),
+                    ),
+                  ),
+                ),
+                VocaFeatureCard(
+                  title: 'Profile & settings',
+                  subtitle: 'Personalize your account and voice preferences.',
+                  icon: Icons.person_outline,
+                  onTap: () => _openSettings(context),
+                ),
+                const SizedBox(height: 24),
+                const VocaPrivacyNotice(
+                  message:
+                      'Guardian updates require your consent. '
+                      'Your AI conversations are not automatically '
+                      'shared with guardians or professionals.',
+                ),
+                const SizedBox(height: 18),
+                Text(
+                  'Voca Mind provides AI-based emotional support. '
+                  'It is not an emergency service or a replacement '
+                  'for professional care.',
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: colors.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

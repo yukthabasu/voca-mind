@@ -1,13 +1,14 @@
+import 'design/voca_widgets.dart';
 
 import 'package:flutter/material.dart';
+
 import 'api_service.dart';
 
 class ChatHistoryScreen extends StatefulWidget {
   const ChatHistoryScreen({super.key});
 
   @override
-  State<ChatHistoryScreen> createState() =>
-      _ChatHistoryScreenState();
+  State<ChatHistoryScreen> createState() => _ChatHistoryScreenState();
 }
 
 class _ChatHistoryScreenState extends State<ChatHistoryScreen> {
@@ -84,89 +85,79 @@ class _ChatHistoryScreenState extends State<ChatHistoryScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Chat History'),
-        backgroundColor: const Color(0xFF6750A4),
-        foregroundColor: Colors.white,
-      ),
+      appBar: AppBar(title: const Text('Chat History')),
       body: _isLoading
-          ? const Center(
-              child: CircularProgressIndicator(),
-            )
+          ? const Center(child: CircularProgressIndicator())
           : _error != null
-              ? Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(20),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(
-                          Icons.error_outline,
-                          size: 48,
-                          color: Colors.red,
-                        ),
-                        const SizedBox(height: 12),
-                        Text(
-                          _error!,
-                          textAlign: TextAlign.center,
-                        ),
-                        const SizedBox(height: 16),
-                        ElevatedButton(
-                          onPressed: _loadConversations,
-                          child: const Text('Retry'),
-                        ),
-                      ],
+          ? Center(
+              child: Padding(
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.error_outline, size: 48, color: colors.error),
+                    const SizedBox(height: 12),
+                    Text(_error!, textAlign: TextAlign.center),
+                    const SizedBox(height: 16),
+                    ElevatedButton(
+                      onPressed: _loadConversations,
+                      child: const Text('Retry'),
                     ),
-                  ),
-                )
-              : _conversations.isEmpty
-                  ? const Center(
-                      child: Text(
-                        'No previous conversations yet.',
-                        style: TextStyle(fontSize: 17),
-                      ),
-                    )
-                  : RefreshIndicator(
-                      onRefresh: _loadConversations,
-                      child: ListView.separated(
-                        itemCount: _conversations.length,
-                        separatorBuilder: (_, _) =>
-                            const Divider(height: 1),
-                        itemBuilder: (context, index) {
-                          final conversation =
-                              _conversations[index];
+                  ],
+                ),
+              ),
+            )
+          : _conversations.isEmpty
+          ? const Center(
+              child: VocaEmptyState(
+                title: 'No conversations yet',
+                message:
+                    'Your previous conversations will appear here '
+                    'when you start sharing.',
+                icon: Icons.chat_bubble_outline,
+              ),
+            )
+          : RefreshIndicator(
+              onRefresh: _loadConversations,
+              child: ListView.separated(
+                padding: const EdgeInsets.all(16),
+                itemCount: _conversations.length,
+                separatorBuilder: (_, _) => const SizedBox(height: 8),
+                itemBuilder: (context, index) {
+                  final conversation = _conversations[index];
 
-                          final id = conversation['id']?.toString();
+                  final id = conversation['id']?.toString();
 
-                          return ListTile(
-                            leading: const CircleAvatar(
-                              backgroundColor: Color(0xFFEDE7F6),
-                              child: Icon(
-                                Icons.chat_bubble_outline,
-                                color: Color(0xFF6750A4),
-                              ),
-                            ),
-                            title: Text(
-                              _getConversationTitle(conversation),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            subtitle: Text(
-                              _getConversationDate(conversation),
-                            ),
-                            trailing: const Icon(
-                              Icons.chevron_right,
-                            ),
-                            onTap: id == null
-                                ? null
-                                : () {
-                                    Navigator.pop(context, id);
-                                  },
-                          );
-                        },
+                  return Card(
+                    clipBehavior: Clip.antiAlias,
+                    child: ListTile(
+                      contentPadding: const EdgeInsets.all(14),
+                      leading: CircleAvatar(
+                        backgroundColor: colors.primaryContainer,
+                        child: Icon(
+                          Icons.chat_bubble_outline,
+                          color: colors.onPrimaryContainer,
+                        ),
                       ),
+                      title: Text(
+                        _getConversationTitle(conversation),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      subtitle: Text(_getConversationDate(conversation)),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: id == null
+                          ? null
+                          : () {
+                              Navigator.pop(context, id);
+                            },
                     ),
+                  );
+                },
+              ),
+            ),
     );
   }
 }

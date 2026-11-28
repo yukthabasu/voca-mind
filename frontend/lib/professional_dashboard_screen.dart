@@ -1,3 +1,5 @@
+import 'design/voca_widgets.dart';
+
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
@@ -315,6 +317,14 @@ class _ProfessionalDashboardScreenState
           if (busy) const LinearProgressIndicator(),
           if (error != null) Text(error!),
           if (loaded) ...[
+            VocaBanner(
+              title: isClient ? 'Support at your pace' : 'Supporting with care',
+              subtitle: isClient
+                  ? 'Explore consent-based professional support.'
+                  : 'Manage assignments and professional conversations.',
+              icon: Icons.medical_services_outlined,
+            ),
+            const SizedBox(height: 20),
             if (!isClient)
               Text(
                 'Welcome, ${displayName ?? "Professional"}',
@@ -324,16 +334,12 @@ class _ProfessionalDashboardScreenState
                 ),
               ),
 
-            const Card(
-              child: Padding(
-                padding: EdgeInsets.all(16),
-                child: Text(
+            const VocaPrivacyNotice(
+              message:
                   'Professional support is consent-based. '
                   'Private AI conversations are not automatically shared. '
                   'This service does not provide emergency response '
                   'or guaranteed immediate assistance.',
-                ),
-              ),
             ),
 
             if (isClient) ...[
@@ -351,7 +357,12 @@ class _ProfessionalDashboardScreenState
                   api.requestSupport,
                 ),
 
-              if (requests.isEmpty) const Text('No support requests yet.'),
+              if (requests.isEmpty)
+                const VocaEmptyState(
+                  title: 'No support requests yet',
+                  message: 'You can request support whenever you choose.',
+                  icon: Icons.support_agent,
+                ),
 
               ...requests.map(
                 (item) => Card(
@@ -386,7 +397,11 @@ class _ProfessionalDashboardScreenState
             if (assignments.isEmpty)
               const Padding(
                 padding: EdgeInsets.all(16),
-                child: Text('No assignments available.'),
+                child: VocaEmptyState(
+                  title: 'No assignments available',
+                  message: 'Your assignments will appear here.',
+                  icon: Icons.assignment_outlined,
+                ),
               ),
 
             ...assignments.map(assignmentCard),

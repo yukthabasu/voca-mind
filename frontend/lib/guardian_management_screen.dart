@@ -1,3 +1,5 @@
+import 'design/voca_widgets.dart';
+
 import 'package:flutter/material.dart';
 
 import 'guardian_api.dart';
@@ -221,7 +223,11 @@ class _GuardianManagementScreenState extends State<GuardianManagementScreen> {
             const SizedBox(height: 6),
             Text(
               active ? 'Authorization active' : 'Access revoked',
-              style: TextStyle(color: active ? Colors.green : Colors.grey),
+              style: TextStyle(
+                color: active
+                    ? Theme.of(context).colorScheme.secondary
+                    : Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
             ),
             const SizedBox(height: 8),
             SelectableText(
@@ -268,13 +274,13 @@ class _GuardianManagementScreenState extends State<GuardianManagementScreen> {
               ),
               TextButton.icon(
                 onPressed: _busy ? null : () => _revoke(item),
-                icon: const Icon(
+                icon: Icon(
                   Icons.person_remove_outlined,
-                  color: Colors.red,
+                  color: Theme.of(context).colorScheme.error,
                 ),
-                label: const Text(
+                label: Text(
                   'Revoke access',
-                  style: TextStyle(color: Colors.red),
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
                 ),
               ),
             ],
@@ -306,19 +312,19 @@ class _GuardianManagementScreenState extends State<GuardianManagementScreen> {
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
-          const Icon(Icons.shield_outlined, size: 65, color: Color(0xFF6750A4)),
-          const SizedBox(height: 16),
-          const Text(
-            'You control what you share',
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+          const VocaBanner(
+            title: 'You control what you share',
+            subtitle:
+                'Choose whether to connect a guardian '
+                'and manage your sharing preferences.',
+            icon: Icons.shield_outlined,
           ),
-          const SizedBox(height: 12),
-          const Text(
-            'Connecting a guardian is optional. '
-            'Your private AI conversations are not '
-            'shared with guardians.',
-            textAlign: TextAlign.center,
+          const SizedBox(height: 16),
+          const VocaPrivacyNotice(
+            message:
+                'Connecting a guardian is optional. '
+                'Your private AI conversations are not '
+                'shared with guardians.',
           ),
           const SizedBox(height: 24),
           TextField(
@@ -327,7 +333,7 @@ class _GuardianManagementScreenState extends State<GuardianManagementScreen> {
             decoration: const InputDecoration(
               labelText: 'Guardian ID',
               hintText: 'Paste Guardian ID',
-              border: OutlineInputBorder(),
+
               prefixIcon: Icon(Icons.person_add_outlined),
             ),
           ),
@@ -352,7 +358,11 @@ class _GuardianManagementScreenState extends State<GuardianManagementScreen> {
             const Card(
               child: Padding(
                 padding: EdgeInsets.all(20),
-                child: Text('No guardians connected.'),
+                child: VocaEmptyState(
+                  title: 'No guardians connected',
+                  message: 'Connecting a guardian is entirely optional.',
+                  icon: Icons.people_outline,
+                ),
               ),
             )
           else

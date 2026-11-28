@@ -1,3 +1,5 @@
+import 'design/voca_widgets.dart';
+
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
@@ -157,7 +159,6 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
       decoration: InputDecoration(
         labelText: label,
         prefixIcon: icon == null ? null : Icon(icon),
-        border: const OutlineInputBorder(),
       ),
       validator: (value) {
         if (value == null || value.trim().isEmpty) {
@@ -178,16 +179,21 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
 
     return Card(
       color: selected
-          ? const Color(0xFFEDE7F6)
+          ? Theme.of(context).colorScheme.primaryContainer
           : Theme.of(context).colorScheme.surface,
       child: RadioListTile<RegistrationRole>(
         value: role,
         enabled: !_isSubmitting,
         title: Row(
           children: [
-            Icon(icon, color: const Color(0xFF6750A4)),
+            Icon(icon, color: Theme.of(context).colorScheme.primary),
             const SizedBox(width: 10),
-            Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
+            Expanded(
+              child: Text(
+                title,
+                style: const TextStyle(fontWeight: FontWeight.bold),
+              ),
+            ),
           ],
         ),
         subtitle: Text(description),
@@ -220,23 +226,15 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Icon(
-                    Icons.psychology_outlined,
-                    size: 68,
-                    color: Color(0xFF6750A4),
+                  const VocaBrand(
+                    tagline: 'Choose the experience that fits you.',
                   ),
-                  const SizedBox(height: 12),
-                  const Text(
-                    'Welcome to Voca Mind',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold),
+                  const SizedBox(height: 30),
+                  const VocaSectionHeading(
+                    title: 'Your account type',
+                    subtitle: 'Select how you would like to use Voca Mind.',
                   ),
-                  const SizedBox(height: 10),
-                  const Text(
-                    'Choose how you would like to use Voca Mind.',
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 26),
+                  const SizedBox(height: 14),
 
                   RadioGroup<RegistrationRole>(
                     groupValue: _role,
@@ -259,7 +257,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                         ),
                         _roleOption(
                           role: RegistrationRole.doctor,
-                          title: 'Doctor',
+                          title: 'Mental health professional',
                           description:
                               'Apply as a mental health professional. '
                               'Verification is required.',
@@ -297,9 +295,9 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                       ),
                     ),
                     const SizedBox(height: 8),
-                    const Text(
-                      'Client registration is available for ages 18–30.',
-                      style: TextStyle(color: Colors.grey),
+                    const VocaPrivacyNotice(
+                      message:
+                          'Client registration is available for ages 18–30.',
                     ),
                   ],
 
@@ -320,21 +318,21 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                       label: 'Specialization',
                     ),
                     const SizedBox(height: 12),
-                    const Text(
-                      'Professional privileges will remain disabled '
-                      'until your credentials are reviewed and approved.',
-                      style: TextStyle(color: Colors.grey),
+                    const VocaPrivacyNotice(
+                      message:
+                          'Professional privileges will remain disabled '
+                          'until your credentials are reviewed and approved.',
                     ),
                   ],
 
                   if (_role == RegistrationRole.guardian) ...[
                     const SizedBox(height: 14),
-                    const Text(
-                      'Guardian registration does not provide access '
-                      'to anyone’s private conversations. '
-                      'Client authorization is required for '
-                      'future wellbeing updates.',
-                      style: TextStyle(color: Colors.grey),
+                    const VocaPrivacyNotice(
+                      message:
+                          'Guardian registration does not provide access '
+                          'to anyone’s private conversations. '
+                          'Client authorization is required for '
+                          'future wellbeing updates.',
                     ),
                   ],
 
@@ -352,7 +350,6 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                   const SizedBox(height: 26),
 
                   SizedBox(
-                    height: 54,
                     child: FilledButton(
                       onPressed: _isSubmitting ? null : _submitRegistration,
                       child: _isSubmitting

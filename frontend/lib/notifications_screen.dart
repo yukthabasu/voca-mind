@@ -1,3 +1,5 @@
+import 'design/voca_widgets.dart';
+
 import 'package:flutter/material.dart';
 
 import 'professional_api.dart';
@@ -82,6 +84,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Scaffold(
       appBar: AppBar(
         title: const Text('Notifications'),
@@ -95,33 +98,52 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       body: Column(
         children: [
           if (busy) const LinearProgressIndicator(),
-          if (error != null) Text(error!),
+          if (error != null)
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Text(error!, style: TextStyle(color: colors.error)),
+            ),
           if (!busy && error == null && items.isEmpty)
-            const Padding(
-              padding: EdgeInsets.all(24),
-              child: Text('No notifications yet.'),
+            const VocaEmptyState(
+              title: 'No notifications yet',
+              message: 'Your account and support updates will appear here.',
+              icon: Icons.notifications_none,
             ),
           Expanded(
             child: ListView(
+              padding: const EdgeInsets.all(16),
               children: items.map((item) {
                 final unread = item['read_at'] == null;
 
-                return ListTile(
-                  leading: Icon(
-                    unread
-                        ? Icons.notifications_active
-                        : Icons.notifications_none,
+                return Card(
+                  color: unread ? colors.primaryContainer : colors.surface,
+                  child: ListTile(
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 10,
+                    ),
+                    textColor: unread
+                        ? colors.onPrimaryContainer
+                        : colors.onSurface,
+                    iconColor: unread
+                        ? colors.onPrimaryContainer
+                        : colors.onSurfaceVariant,
+                    leading: Icon(
+                      unread
+                          ? Icons.notifications_active
+                          : Icons.notifications_none,
+                    ),
+                    title: Text(eventTitle(item['event_type'].toString())),
+                    subtitle: Text(item['created_at']?.toString() ?? ''),
+                    trailing: unread
+                        ? TextButton(
+                            onPressed: busy
+                                ? null
+                                : () => markRead(item['id'].toString()),
+                            child: const Text('Mark read'),
+                          )
+                        : const Icon(Icons.check),
                   ),
-                  title: Text(eventTitle(item['event_type'].toString())),
-                  subtitle: Text(item['created_at']?.toString() ?? ''),
-                  trailing: unread
-                      ? TextButton(
-                          onPressed: busy
-                              ? null
-                              : () => markRead(item['id'].toString()),
-                          child: const Text('Mark read'),
-                        )
-                      : const Icon(Icons.check),
                 );
               }).toList(),
             ),

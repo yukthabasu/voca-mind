@@ -1,3 +1,5 @@
+import 'design/voca_widgets.dart';
+
 import 'package:flutter/material.dart';
 
 import 'professional_api.dart';
@@ -127,10 +129,11 @@ class _ProfessionalChatScreenState extends State<ProfessionalChatScreen> {
           children: [
             const Padding(
               padding: EdgeInsets.all(12),
-              child: Text(
-                'Messages are separate from AI conversations. '
-                'Replies are not guaranteed immediately. '
-                'This is not an emergency service.',
+              child: VocaPrivacyNotice(
+                message:
+                    'Messages are separate from AI conversations. '
+                    'Replies are not guaranteed immediately. '
+                    'This is not an emergency service.',
               ),
             ),
             if (busy) const LinearProgressIndicator(),
@@ -144,12 +147,14 @@ class _ProfessionalChatScreenState extends State<ProfessionalChatScreen> {
                 itemBuilder: (context, index) {
                   final item = messages[index];
                   final own = item['sender_role'] == widget.role;
+                  final colors = Theme.of(context).colorScheme;
 
                   return Align(
                     alignment: own
                         ? Alignment.centerRight
                         : Alignment.centerLeft,
                     child: Card(
+                      color: own ? colors.primaryContainer : colors.surface,
                       child: Padding(
                         padding: const EdgeInsets.all(12),
                         child: Column(
@@ -161,7 +166,16 @@ class _ProfessionalChatScreenState extends State<ProfessionalChatScreen> {
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
-                            Text(item['content']?.toString() ?? ''),
+                            SelectableText(
+                              item['content']?.toString() ?? '',
+                              style: TextStyle(
+                                color: own
+                                    ? colors.onPrimaryContainer
+                                    : colors.onSurface,
+                                fontSize: 15,
+                                height: 1.5,
+                              ),
+                            ),
                             if (!own && item['read_at'] == null)
                               TextButton(
                                 onPressed: busy
@@ -191,13 +205,13 @@ class _ProfessionalChatScreenState extends State<ProfessionalChatScreen> {
                       decoration: const InputDecoration(
                         hintText: 'Write a message',
                         counterText: '',
-                        border: OutlineInputBorder(),
                       ),
                     ),
                   ),
-                  IconButton(
+                  IconButton.filled(
+                    tooltip: 'Send professional message',
                     onPressed: busy || !available ? null : send,
-                    icon: const Icon(Icons.send),
+                    icon: const Icon(Icons.send_rounded),
                   ),
                 ],
               ),

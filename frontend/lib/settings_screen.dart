@@ -1,3 +1,4 @@
+import 'design/voca_widgets.dart';
 
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -89,9 +90,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   void _showError(Object error) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Unable to save setting: $error')),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text('Unable to save setting: $error')));
   }
 
   Future<void> _logout() async {
@@ -99,9 +100,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: const Text('Logout'),
-        content: const Text(
-          'Are you sure you want to log out of Voca Mind?',
-        ),
+        content: const Text('Are you sure you want to log out of Voca Mind?'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
@@ -137,13 +136,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   Widget build(BuildContext context) {
     final user = FirebaseAuth.instance.currentUser;
+    final colors = Theme.of(context).colorScheme;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Profile & Settings'),
-        backgroundColor: const Color(0xFF6750A4),
-        foregroundColor: Colors.white,
-      ),
+      appBar: AppBar(title: const Text('Profile & Settings')),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : ListView(
@@ -151,17 +147,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               children: [
                 const SizedBox(height: 16),
 
-                const Center(
-                  child: CircleAvatar(
-                    radius: 46,
-                    backgroundColor: Color(0xFFEDE7F6),
-                    child: Icon(
-                      Icons.person,
-                      size: 52,
-                      color: Color(0xFF6750A4),
-                    ),
-                  ),
-                ),
+                const Center(child: VocaLogo(size: 88)),
 
                 const SizedBox(height: 16),
 
@@ -180,19 +166,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 Center(
                   child: Text(
                     user?.email ?? 'No email available',
-                    style: const TextStyle(color: Colors.grey),
+                    style: TextStyle(color: colors.onSurfaceVariant),
                   ),
                 ),
 
                 const SizedBox(height: 30),
 
-                const Text(
-                  'ACCOUNT',
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFF6750A4),
-                    letterSpacing: 1,
-                  ),
+                const VocaSectionHeading(
+                  title: 'Your account',
+                  subtitle: 'Manage your account information.',
                 ),
 
                 const SizedBox(height: 12),
@@ -217,13 +199,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
                 const SizedBox(height: 25),
 
-                const Text(
-                  'VOICE ASSISTANT SETTINGS',
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFF6750A4),
-                    letterSpacing: 1,
-                  ),
+                const VocaSectionHeading(
+                  title: 'Voice preferences',
+                  subtitle: 'Choose how Voca Mind speaks to you.',
                 ),
 
                 const SizedBox(height: 12),
@@ -232,14 +210,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   child: Column(
                     children: [
                       SwitchListTile(
-                        secondary: const Icon(
-                          Icons.volume_up_outlined,
-                          color: Color(0xFF6750A4),
-                        ),
+                        secondary: const Icon(Icons.volume_up_outlined),
                         title: const Text('Automatic Voice Responses'),
-                        subtitle: const Text(
-                          'Read assistant replies aloud',
-                        ),
+                        subtitle: const Text('Read assistant replies aloud'),
                         value: _voiceEnabled,
                         onChanged: _updateVoiceEnabled,
                       ),
@@ -247,18 +220,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       const Divider(height: 1),
 
                       ListTile(
-                        leading: const Icon(
-                          Icons.speed,
-                          color: Color(0xFF6750A4),
-                        ),
+                        leading: const Icon(Icons.speed),
                         title: const Text('Speech Speed'),
                         subtitle: Text(_speedLabel),
                       ),
 
                       Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                        ),
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
                         child: Slider(
                           min: 0.3,
                           max: 0.7,
@@ -266,8 +234,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           value: _speechSpeed <= 0.4
                               ? 0.3
                               : _speechSpeed >= 0.6
-                                  ? 0.7
-                                  : 0.5,
+                              ? 0.7
+                              : 0.5,
                           label: _speedLabel,
                           onChanged: (value) {
                             setState(() => _speechSpeed = value);
@@ -279,18 +247,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       const Divider(height: 1),
 
                       ListTile(
-                        leading: const Icon(
-                          Icons.language,
-                          color: Color(0xFF6750A4),
-                        ),
+                        leading: const Icon(Icons.language),
                         title: const Text('Voice Language'),
-                        subtitle: const Text(
-                          'Choose the spoken language',
-                        ),
+                        subtitle: const Text('Choose the spoken language'),
                         trailing: DropdownButton<String>(
-                          value: _language == 'en-US'
-                              ? 'en-US'
-                              : 'en-IN',
+                          value: _language == 'en-US' ? 'en-US' : 'en-IN',
                           underline: const SizedBox.shrink(),
                           items: const [
                             DropdownMenuItem(
@@ -311,40 +272,37 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
                 const SizedBox(height: 25),
 
-                const Text(
-                  'ABOUT',
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFF6750A4),
-                    letterSpacing: 1,
-                  ),
+                const VocaSectionHeading(
+                  title: 'About Voca Mind',
+                  subtitle: 'Your AI-based emotional support companion.',
                 ),
 
                 const SizedBox(height: 12),
 
                 const Card(
                   child: ListTile(
-                    leading: Icon(
-                      Icons.psychology,
-                      color: Color(0xFF6750A4),
-                    ),
+                    leading: Icon(Icons.psychology),
                     title: Text('Voca Mind AI'),
-                    subtitle: Text(
-                      'Your personal conversational assistant',
-                    ),
+                    subtitle: Text('Your personal conversational assistant'),
                     trailing: Text('1.0.0'),
                   ),
                 ),
 
-                const SizedBox(height: 30),
-
+                const SizedBox(height: 20),
+                const VocaPrivacyNotice(
+                  message:
+                      'Voca Mind offers AI-based emotional support. '
+                      'It is not an emergency service or a substitute '
+                      'for professional care.',
+                ),
+                const SizedBox(height: 24),
                 FilledButton.icon(
                   onPressed: _logout,
                   icon: const Icon(Icons.logout),
                   label: const Text('Logout'),
                   style: FilledButton.styleFrom(
-                    backgroundColor: Colors.red,
-                    foregroundColor: Colors.white,
+                    backgroundColor: colors.error,
+                    foregroundColor: colors.onError,
                     padding: const EdgeInsets.symmetric(vertical: 15),
                   ),
                 ),

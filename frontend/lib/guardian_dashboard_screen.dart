@@ -1,3 +1,5 @@
+import 'design/voca_widgets.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -94,23 +96,19 @@ class _GuardianDashboardScreenState extends State<GuardianDashboardScreen> {
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.all(20),
           children: [
-            const Icon(
-              Icons.shield_outlined,
-              size: 64,
-              color: Color(0xFF6750A4),
+            const VocaBanner(
+              title: 'Connected with consent',
+              subtitle:
+                  'Respecting personal space while receiving '
+                  'deliberately shared wellbeing updates.',
+              icon: Icons.shield_outlined,
             ),
             const SizedBox(height: 16),
-            const Text(
-              'Connected with consent',
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 12),
-            const Text(
-              'Only wellbeing updates deliberately shared by '
-              'clients appear here. Private conversations '
-              'are not accessible. This is not live monitoring.',
-              textAlign: TextAlign.center,
+            const VocaPrivacyNotice(
+              message:
+                  'Only wellbeing updates deliberately shared by '
+                  'clients appear here. Private conversations '
+                  'are not accessible. This is not live monitoring.',
             ),
             const SizedBox(height: 20),
             Card(
@@ -135,6 +133,11 @@ class _GuardianDashboardScreenState extends State<GuardianDashboardScreen> {
               ),
             ),
             const SizedBox(height: 20),
+            const VocaSectionHeading(
+              title: 'Wellbeing updates',
+              subtitle: 'Updates shared by authorized clients.',
+            ),
+            const SizedBox(height: 14),
             if (_loading)
               const Center(child: CircularProgressIndicator())
             else if (_error != null)
@@ -151,9 +154,10 @@ class _GuardianDashboardScreenState extends State<GuardianDashboardScreen> {
               const Card(
                 child: Padding(
                   padding: EdgeInsets.all(24),
-                  child: Text(
-                    'No active client authorizations.',
-                    textAlign: TextAlign.center,
+                  child: VocaEmptyState(
+                    title: 'No active authorizations',
+                    message: 'Client-authorized connections will appear here.',
+                    icon: Icons.people_outline,
                   ),
                 ),
               )

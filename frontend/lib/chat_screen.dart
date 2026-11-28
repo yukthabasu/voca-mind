@@ -1,3 +1,4 @@
+import 'design/voca_widgets.dart';
 import 'professional_dashboard_screen.dart';
 import 'professional_consent.dart';
 import 'professional_api.dart';
@@ -583,299 +584,469 @@ class _ChatScreenState extends State<ChatScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+
     final canInteract =
         !_isLoading && !_isInitializing && _conversationId != null;
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Voca Mind AI'),
-        backgroundColor: const Color(0xFF6750A4),
-        foregroundColor: Colors.white,
+        title: Row(
+          children: [
+            const VocaLogo(size: 34),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'voca mind',
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.titleMedium,
+                  ),
+                  Text(
+                    'AI companion',
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodySmall,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
         actions: [
-          // Enable or disable automatic voice.
           IconButton(
             tooltip: _voiceEnabled ? 'Disable voice' : 'Enable voice',
             onPressed: _toggleVoice,
-            icon: Icon(_voiceEnabled ? Icons.volume_up : Icons.volume_off),
+            icon: Icon(
+              _voiceEnabled
+                  ? Icons.volume_up_outlined
+                  : Icons.volume_off_outlined,
+            ),
           ),
-
-          // Stop current speech.
           if (_isSpeaking)
             IconButton(
               tooltip: 'Stop speaking',
               onPressed: _stopSpeaking,
               icon: const Icon(Icons.stop_circle_outlined),
             ),
-
-          // Chat history.
-          IconButton(
-            tooltip: 'Chat History',
-            onPressed: canInteract ? _openHistory : null,
-            icon: const Icon(Icons.history),
-          ),
-
-          // New conversation.
-          IconButton(
-            tooltip: 'New Chat',
-            onPressed: canInteract ? _initializeConversation : null,
-            icon: const Icon(Icons.add_comment_outlined),
+          PopupMenuButton<String>(
+            tooltip: 'Conversation options',
+            onSelected: (value) {
+              if (!canInteract) return;
+              if (value == 'history') {
+                _openHistory();
+              } else if (value == 'new') {
+                _initializeConversation();
+              }
+            },
+            itemBuilder: (_) => [
+              PopupMenuItem(
+                value: 'history',
+                enabled: canInteract,
+                child: const ListTile(
+                  leading: Icon(Icons.history),
+                  title: Text('Chat history'),
+                  contentPadding: EdgeInsets.zero,
+                ),
+              ),
+              PopupMenuItem(
+                value: 'new',
+                enabled: canInteract,
+                child: const ListTile(
+                  leading: Icon(Icons.add_comment_outlined),
+                  title: Text('New conversation'),
+                  contentPadding: EdgeInsets.zero,
+                ),
+              ),
+            ],
           ),
         ],
       ),
-
       body: Column(
         children: [
           if (_isInitializing) const LinearProgressIndicator(),
 
-          // Error message.
-          if (_error != null)
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(12),
-              color: Colors.red.shade50,
-              child: Column(
-                children: [
-                  Text(_error!, style: const TextStyle(color: Colors.red)),
-
-                  if (_conversationId == null)
-                    TextButton(
-                      onPressed: _isInitializing
-                          ? null
-                          : _initializeConversation,
-                      child: const Text('Retry'),
-                    )
-                  else
-                    TextButton.icon(
-                      onPressed: (_isInitializing || _isLoading)
-                          ? null
-                          : _refreshConversation,
-                      icon: const Icon(Icons.refresh),
-                      label: const Text('Refresh Chat'),
-                    ),
-                ],
-              ),
-            ),
-
-          if (_supportOffer != null)
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Column(
-                  children: [
-                    Text(_supportOffer!.message),
-                    FilledButton(
-                      onPressed: (_supportBusy || _isLoading || _isInitializing)
-                          ? null
-                          : _requestSuggestedSupport,
-                      child: const Text('Request professional support'),
-                    ),
-                    TextButton(
-                      onPressed: _supportBusy
-                          ? null
-                          : () => setState(() => _supportOffer = null),
-                      child: const Text('Not now'),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-
-          if (_humanTakeover)
-            TextButton.icon(
-              icon: const Icon(Icons.medical_services_outlined),
-              label: const Text('Open Professional Support'),
-              onPressed: () => Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) =>
-                      const ProfessionalDashboardScreen(role: 'client'),
-                ),
-              ),
-            ),
-
-          // Chat messages.
           Expanded(
-            child: _messages.isEmpty
-                ? const Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(
-                          Icons.psychology,
-                          size: 70,
-                          color: Color(0xFF6750A4),
-                        ),
-                        SizedBox(height: 16),
-                        Text(
-                          'How can I help you today?',
-                          style: TextStyle(fontSize: 20),
-                        ),
-                        SizedBox(height: 8),
-                        Text(
-                          'Type or speak to Voca Mind',
-                          style: TextStyle(color: Colors.grey),
-                        ),
-                      ],
-                    ),
-                  )
-                : ListView.builder(
-                    controller: _scrollController,
-                    padding: const EdgeInsets.all(16),
-                    itemCount: _messages.length,
-                    itemBuilder: (context, index) {
-                      final message = _messages[index];
-
-                      final isUser = message['role'] == 'user';
-
-                      final content = message['content'] ?? '';
-
-                      return Align(
-                        alignment: isUser
-                            ? Alignment.centerRight
-                            : Alignment.centerLeft,
-                        child: Container(
-                          margin: const EdgeInsets.symmetric(vertical: 6),
-                          padding: const EdgeInsets.all(12),
-                          constraints: BoxConstraints(
-                            maxWidth: MediaQuery.of(context).size.width * 0.82,
-                          ),
-                          decoration: BoxDecoration(
-                            color: isUser
-                                ? const Color(0xFF6750A4)
-                                : const Color(0xFFEDE7F6),
-                            borderRadius: BorderRadius.circular(16),
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                content,
-                                style: TextStyle(
-                                  fontSize: 16,
-                                  color: isUser ? Colors.white : Colors.black87,
-                                ),
+            child: Column(
+              children: [
+                if (_error != null || _supportOffer != null || _humanTakeover)
+                  Flexible(
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 8,
+                      ),
+                      child: Column(
+                        children: [
+                          if (_error != null)
+                            Container(
+                              width: double.infinity,
+                              padding: const EdgeInsets.all(16),
+                              decoration: BoxDecoration(
+                                color: colors.errorContainer,
+                                borderRadius: BorderRadius.circular(18),
                               ),
-
-                              // Replay assistant response.
-                              if (!isUser && content.isNotEmpty)
-                                Align(
-                                  alignment: Alignment.centerRight,
-                                  child: IconButton(
-                                    tooltip: 'Read aloud',
-                                    visualDensity: VisualDensity.compact,
-                                    onPressed: () => _speakText(content),
-                                    icon: const Icon(
-                                      Icons.volume_up_outlined,
-                                      color: Color(0xFF6750A4),
-                                      size: 21,
+                              child: Column(
+                                children: [
+                                  Text(
+                                    _error!,
+                                    style: TextStyle(
+                                      color: colors.onErrorContainer,
                                     ),
                                   ),
+                                  if (_conversationId == null)
+                                    TextButton(
+                                      onPressed: _isInitializing
+                                          ? null
+                                          : _initializeConversation,
+                                      child: const Text('Retry'),
+                                    )
+                                  else
+                                    TextButton.icon(
+                                      onPressed: (_isInitializing || _isLoading)
+                                          ? null
+                                          : _refreshConversation,
+                                      icon: const Icon(Icons.refresh),
+                                      label: const Text('Refresh chat'),
+                                    ),
+                                ],
+                              ),
+                            ),
+
+                          if (_supportOffer != null)
+                            Card(
+                              child: Padding(
+                                padding: const EdgeInsets.all(18),
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    const VocaSectionHeading(
+                                      title: 'Additional support',
+                                    ),
+                                    const SizedBox(height: 10),
+                                    Text(_supportOffer!.message),
+                                    const SizedBox(height: 14),
+                                    FilledButton(
+                                      onPressed:
+                                          (_supportBusy ||
+                                              _isLoading ||
+                                              _isInitializing)
+                                          ? null
+                                          : _requestSuggestedSupport,
+                                      child: const Text(
+                                        'Request professional support',
+                                      ),
+                                    ),
+                                    TextButton(
+                                      onPressed: _supportBusy
+                                          ? null
+                                          : () => setState(
+                                              () => _supportOffer = null,
+                                            ),
+                                      child: const Text('Not now'),
+                                    ),
+                                  ],
                                 ),
-                            ],
-                          ),
-                        ),
-                      );
-                    },
+                              ),
+                            ),
+
+                          if (_humanTakeover)
+                            VocaFeatureCard(
+                              title: 'Professional support',
+                              subtitle:
+                                  'Open your professional conversation. '
+                                  'An accepted session does not guarantee '
+                                  'an immediate response.',
+                              icon: Icons.medical_services_outlined,
+                              secondary: true,
+                              onTap: () => Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) =>
+                                      const ProfessionalDashboardScreen(
+                                        role: 'client',
+                                      ),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
                   ),
+
+                Expanded(
+                  flex: 2,
+                  child: _messages.isEmpty
+                      ? Center(
+                          child: SingleChildScrollView(
+                            child: Padding(
+                              padding: const EdgeInsets.all(28),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const VocaLogo(size: 78),
+                                  const SizedBox(height: 26),
+                                  Text(
+                                    _isInitializing
+                                        ? 'Preparing your conversation'
+                                        : 'What is on your mind?',
+                                    textAlign: TextAlign.center,
+                                    style: theme.textTheme.headlineMedium,
+                                  ),
+                                  const SizedBox(height: 12),
+                                  Text(
+                                    'Share as much or as little as you '
+                                    'feel comfortable with.',
+                                    textAlign: TextAlign.center,
+                                    style: theme.textTheme.bodyLarge,
+                                  ),
+                                  const SizedBox(height: 16),
+                                  Text(
+                                    'Type a message or use your voice.',
+                                    textAlign: TextAlign.center,
+                                    style: theme.textTheme.bodySmall,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        )
+                      : ListView.builder(
+                          controller: _scrollController,
+                          padding: const EdgeInsets.fromLTRB(16, 20, 16, 16),
+                          itemCount: _messages.length,
+                          itemBuilder: (context, index) {
+                            final message = _messages[index];
+                            final isUser = message['role'] == 'user';
+                            final content = message['content'] ?? '';
+
+                            final bubbleColor = isUser
+                                ? colors.primary
+                                : colors.surface;
+
+                            final textColor = isUser
+                                ? colors.onPrimary
+                                : colors.onSurface;
+
+                            return Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 8),
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisAlignment: isUser
+                                    ? MainAxisAlignment.end
+                                    : MainAxisAlignment.start,
+                                children: [
+                                  if (!isUser) ...[
+                                    CircleAvatar(
+                                      radius: 16,
+                                      backgroundColor: colors.primaryContainer,
+                                      child: Icon(
+                                        Icons.favorite_rounded,
+                                        size: 16,
+                                        color: colors.onPrimaryContainer,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 9),
+                                  ],
+                                  Flexible(
+                                    child: Container(
+                                      constraints: BoxConstraints(
+                                        maxWidth:
+                                            MediaQuery.sizeOf(context).width *
+                                            0.76,
+                                      ),
+                                      padding: const EdgeInsets.all(16),
+                                      decoration: BoxDecoration(
+                                        color: bubbleColor,
+                                        border: isUser
+                                            ? null
+                                            : Border.all(
+                                                color: colors.outlineVariant,
+                                              ),
+                                        borderRadius: BorderRadius.only(
+                                          topLeft: Radius.circular(
+                                            isUser ? 22 : 6,
+                                          ),
+                                          topRight: Radius.circular(
+                                            isUser ? 6 : 22,
+                                          ),
+                                          bottomLeft: const Radius.circular(22),
+                                          bottomRight: const Radius.circular(
+                                            22,
+                                          ),
+                                        ),
+                                      ),
+                                      child: Column(
+                                        mainAxisSize: MainAxisSize.min,
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          SelectableText(
+                                            content,
+                                            style: TextStyle(
+                                              fontSize: 15.5,
+                                              height: 1.55,
+                                              color: textColor,
+                                            ),
+                                          ),
+                                          if (!isUser && content.isNotEmpty)
+                                            Align(
+                                              alignment: Alignment.centerRight,
+                                              child: IconButton(
+                                                tooltip: 'Read aloud',
+                                                onPressed: () =>
+                                                    _speakText(content),
+                                                icon: Icon(
+                                                  Icons.volume_up_outlined,
+                                                  color: colors.primary,
+                                                  size: 21,
+                                                ),
+                                              ),
+                                            ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            );
+                          },
+                        ),
+                ),
+              ],
+            ),
           ),
 
-          // Assistant loading indicator.
           if (_isLoading)
             const Padding(
-              padding: EdgeInsets.all(8),
+              padding: EdgeInsets.all(10),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   SizedBox(
-                    width: 16,
-                    height: 16,
+                    width: 15,
+                    height: 15,
                     child: CircularProgressIndicator(strokeWidth: 2),
                   ),
                   SizedBox(width: 10),
-                  Text('Voca Mind is thinking...'),
+                  Text('Preparing a response...'),
                 ],
               ),
             ),
 
-          // Listening indicator.
           if (_isListening)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 6),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.mic, color: Colors.red, size: 18),
-                  SizedBox(width: 6),
-                  Text(
-                    'Listening... Speak now',
-                    style: TextStyle(color: Colors.red),
-                  ),
-                ],
-              ),
+            _voiceStatus(
+              context,
+              icon: Icons.mic,
+              message: 'Listening... Speak now',
+              color: colors.error,
             ),
 
-          // Speaking indicator.
           if (_isSpeaking)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 6),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.volume_up, color: Color(0xFF6750A4), size: 18),
-                  SizedBox(width: 6),
-                  Text(
-                    'Voca Mind is speaking...',
-                    style: TextStyle(color: Color(0xFF6750A4)),
-                  ),
-                ],
-              ),
+            _voiceStatus(
+              context,
+              icon: Icons.volume_up_outlined,
+              message: 'Reading the response aloud...',
+              color: colors.primary,
             ),
 
-          // Message input and controls.
           SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Row(
+            top: false,
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
+              decoration: BoxDecoration(
+                color: colors.surface,
+                border: Border(top: BorderSide(color: colors.outlineVariant)),
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _controller,
-                      enabled: canInteract && !_isListening,
-                      decoration: InputDecoration(
-                        hintText: _isListening
-                            ? 'Listening...'
-                            : 'Type or speak your message...',
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(24),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: _controller,
+                          enabled: canInteract && !_isListening,
+                          minLines: 1,
+                          maxLines: 4,
+                          decoration: InputDecoration(
+                            hintText: _isListening
+                                ? 'Listening...'
+                                : 'Share what is on your mind...',
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 14,
+                            ),
+                          ),
+                          onSubmitted: (_) {
+                            if (canInteract && !_isListening) {
+                              _sendMessage();
+                            }
+                          },
                         ),
                       ),
-                      onSubmitted: (_) => _sendMessage(),
-                    ),
+                      const SizedBox(width: 5),
+                      IconButton.filledTonal(
+                        tooltip: _isListening
+                            ? 'Stop listening'
+                            : 'Start voice input',
+                        onPressed: canInteract ? _toggleListening : null,
+                        icon: Icon(
+                          _isListening
+                              ? Icons.stop_circle
+                              : Icons.mic_none_rounded,
+                          color: _isListening ? colors.error : null,
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      IconButton.filled(
+                        tooltip: 'Send message',
+                        onPressed: canInteract && !_isListening
+                            ? _sendMessage
+                            : null,
+                        icon: const Icon(Icons.send_rounded),
+                      ),
+                    ],
                   ),
-
-                  const SizedBox(width: 6),
-
-                  // Microphone button.
-                  IconButton(
-                    tooltip: _isListening
-                        ? 'Stop listening'
-                        : 'Start voice input',
-                    onPressed: canInteract ? _toggleListening : null,
-                    icon: Icon(
-                      _isListening ? Icons.stop_circle : Icons.mic,
-                      color: _isListening
-                          ? Colors.red
-                          : const Color(0xFF6750A4),
+                  const SizedBox(height: 8),
+                  Text(
+                    'AI companion · Not an emergency service',
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: colors.onSurfaceVariant,
+                      fontSize: 11,
                     ),
-                  ),
-
-                  // Send button.
-                  IconButton.filled(
-                    onPressed: canInteract ? _sendMessage : null,
-                    icon: const Icon(Icons.send),
                   ),
                 ],
               ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _voiceStatus(
+    BuildContext context, {
+    required IconData icon,
+    required String message,
+    required Color color,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(icon, color: color, size: 18),
+          const SizedBox(width: 8),
+          Flexible(
+            child: Text(
+              message,
+              style: TextStyle(color: color, fontWeight: FontWeight.w500),
             ),
           ),
         ],
