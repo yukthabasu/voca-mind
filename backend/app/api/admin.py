@@ -19,6 +19,23 @@ from app.models.doctor_review import DoctorReview
 router = APIRouter()
 
 
+class AdminIdentityResponse(BaseModel):
+    role: Literal["admin"] = "admin"
+    authorized: bool = True
+
+
+@router.get(
+    "/me",
+    response_model=AdminIdentityResponse,
+)
+async def get_admin_identity(
+    admin_uid: str = Depends(require_platform_admin),
+):
+    return AdminIdentityResponse()
+
+
+
+
 class ReviewRequest(BaseModel):
     model_config = ConfigDict(
         str_strip_whitespace=True,

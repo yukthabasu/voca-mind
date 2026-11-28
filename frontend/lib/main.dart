@@ -1,3 +1,5 @@
+import 'admin_api.dart';
+import 'admin_dashboard_screen.dart';
 import 'professional_dashboard_screen.dart';
 
 import 'package:flutter/material.dart';
@@ -86,8 +88,34 @@ class _AccountGateState extends State<AccountGate> {
     _refreshAccount();
   }
 
+  Future<Map<String, dynamic>?> _loadAccount() async {
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+
+    if (uid == null) {
+      throw Exception('Please sign in again.');
+    }
+
+    final admin = await AdminApi().isAdmin();
+
+    if (FirebaseAuth.instance.currentUser?.uid != uid) {
+      throw Exception('Account changed.');
+    }
+
+    if (admin) {
+      return {'role': 'admin', 'account_status': 'active', 'is_verified': true};
+    }
+
+    final account = await _api.getCurrentAccount();
+
+    if (FirebaseAuth.instance.currentUser?.uid != uid) {
+      throw Exception('Account changed.');
+    }
+
+    return account;
+  }
+
   void _refreshAccount() {
-    _accountFuture = _api.getCurrentAccount();
+    _accountFuture = _loadAccount();
   }
 
   void _retry() {
@@ -130,6 +158,10 @@ class _AccountGateState extends State<AccountGate> {
                 'Please contact platform support.',
             icon: Icons.lock_outline,
           );
+        }
+
+        if (role == 'admin' && status == 'active') {
+          return const AdminDashboardScreen();
         }
 
         if (role == 'client' && status == 'active') {
