@@ -98,3 +98,12 @@ api_router.include_router(
 
 
 __all__ = ["api_router"]
+
+
+from app.api.client_memory import router as client_memory_router
+
+api_router.include_router(
+    client_memory_router,
+    prefix="/memory",
+    tags=["Private Client Memory"],
+)

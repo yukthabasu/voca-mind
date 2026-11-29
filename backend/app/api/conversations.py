@@ -7,6 +7,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.auth.dependencies import require_role
 from app.database import get_db
 from app.logger import logger
+from app.ai.ollama_generator import OllamaResponseGenerator
+from app.services.memory_retrieval import MemoryRetrievalService
+from app.safety.conversation_safety import evaluate_conversation
+from app.safety.enums import SafetyState, RecommendedAction
 from app.models.user import User
 from app.safety.support_offer import build_support_offer
 from app.services.support_availability import (
@@ -193,12 +197,48 @@ async def add_message(
         )
         eligible_takeover = None
 
+    # Resolve private memory only for eligible local AI turns.
+    private_memories = []
+
+    if (
+        eligible_takeover is None
+        and isinstance(
+            orchestrator.response_generator,
+            OllamaResponseGenerator,
+        )
+    ):
+        safety = evaluate_conversation(
+            payload.content.strip(),
+            recent_history,
+        )
+
+        if (
+            safety.state != SafetyState.HIGH_RISK
+            and safety.recommended_action
+            != RecommendedAction.IMMEDIATE_HUMAN_EMERGENCY_SUPPORT
+        ):
+            try:
+                async with db.begin_nested():
+                    private_memories = (
+                        await MemoryRetrievalService.retrieve(
+                            db,
+                            current_user.id,
+                            payload.content,
+                        )
+                    )
+            except Exception:
+                logger.warning(
+                    "Private memory retrieval failed safely"
+                )
+                private_memories = []
+
     # Run the AI pipeline with server-controlled takeover status.
     orchestration_req = OrchestrationRequest(
         message=payload.content,
         conversation_id=conversation_id,
         user_id=current_user.id,
         conversation_history=recent_history,
+        private_memories=private_memories,
         human_takeover_active=eligible_takeover is not None,
     )
 

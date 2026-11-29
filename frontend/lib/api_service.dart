@@ -22,6 +22,8 @@ class ApiService {
           return http.get(uri, headers: headers);
         case 'POST':
           return http.post(uri, headers: headers, body: jsonEncode(body ?? {}));
+        case 'PUT':
+          return http.put(uri, headers: headers, body: jsonEncode(body ?? {}));
         case 'DELETE':
           return http.delete(uri, headers: headers);
         default:

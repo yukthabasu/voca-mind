@@ -1,3 +1,4 @@
+import 'memory_screen.dart';
 import 'design/voca_widgets.dart';
 import 'design/voca_theme.dart';
 import 'admin_api.dart';
@@ -416,6 +417,16 @@ class HomeScreen extends StatelessWidget {
                     MaterialPageRoute(
                       builder: (_) => const GuardianManagementScreen(),
                     ),
+                  ),
+                ),
+                VocaFeatureCard(
+                  title: 'Personal memory',
+                  subtitle: 'Choose what Voca Mind remembers about you.',
+                  icon: Icons.psychology_outlined,
+                  secondary: true,
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const MemoryScreen()),
                   ),
                 ),
                 VocaFeatureCard(

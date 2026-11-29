@@ -31,3 +31,5 @@ __all__ = [
 ]
 
 from app.models.guardian_wellbeing import GuardianWellbeing
+
+from app.models.client_memory import ClientMemory, ClientMemorySettings

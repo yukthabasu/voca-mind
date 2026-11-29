@@ -1,3 +1,4 @@
+import 'memory_screen.dart';
 import 'design/voca_widgets.dart';
 
 import 'package:flutter/material.dart';
@@ -199,6 +200,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
                 const SizedBox(height: 25),
 
+                const VocaSectionHeading(
+                  title: 'Memory & privacy',
+                  subtitle: 'Control your saved AI memories.',
+                ),
+                const SizedBox(height: 12),
+                VocaFeatureCard(
+                  title: 'Personal memory',
+                  subtitle: 'Manage, delete or disable saved memories.',
+                  icon: Icons.psychology_outlined,
+                  secondary: true,
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const MemoryScreen()),
+                  ),
+                ),
+                const SizedBox(height: 25),
                 const VocaSectionHeading(
                   title: 'Voice preferences',
                   subtitle: 'Choose how Voca Mind speaks to you.',

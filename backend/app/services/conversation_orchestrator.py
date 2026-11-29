@@ -1,6 +1,7 @@
 from typing import Any, Dict, List, Optional, Protocol, runtime_checkable
 from app.knowledge.schemas import KnowledgeChunk
 from app.logger import logger
+from app.ai.ollama_generator import OllamaResponseGenerator
 from app.safety.conversation_safety import evaluate_conversation
 from app.safety.engine import evaluate_message
 from app.safety.check_in import enforce_safety_check_in
@@ -319,6 +320,20 @@ class ConversationOrchestrator:
                 message=clean_message,
                 retrieved_chunks=retrieved_chunks,
                 context={
+                    **(
+                        {
+                            "private_memories": [
+                                memory.model_dump()
+                                for memory in request.private_memories
+                            ]
+                        }
+                        if request.private_memories
+                        and isinstance(
+                            self.response_generator,
+                            OllamaResponseGenerator,
+                        )
+                        else {}
+                    ),
                     "safety_state": safety_result.state.value,
                     "recommended_action": safety_result.recommended_action.value,
                     "conversation_history": [

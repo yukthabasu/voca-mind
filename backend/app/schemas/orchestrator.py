@@ -51,6 +51,21 @@ class ConversationHistoryMessage(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 
+class PrivateMemoryContext(BaseModel):
+    """Explicitly saved client memory, treated as untrusted data."""
+
+    category: Literal[
+        "preference",
+        "personal_context",
+        "ongoing_concern",
+        "goal",
+    ]
+
+    content: str = Field(min_length=1, max_length=1000)
+
+    model_config = ConfigDict(frozen=True)
+
+
 class OrchestrationRequest(BaseModel):
     """Request payload for an orchestrated conversation turn."""
 
@@ -72,6 +87,12 @@ class OrchestrationRequest(BaseModel):
         max_length=10,
         description="Previous messages from this conversation only.",
     )
+    private_memories: List[PrivateMemoryContext] = Field(
+        default_factory=list,
+        max_length=4,
+        description="Server-retrieved, consent-controlled private memories.",
+    )
+
     human_takeover_active: bool = Field(
         default=False,
         description="Server-resolved eligible human takeover status.",
