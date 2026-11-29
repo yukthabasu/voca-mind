@@ -21,6 +21,7 @@ from app.models.doctor_assignment import DoctorAssignment
 from app.models.support_request import SupportRequest
 from app.services.notification_service import create_notification
 from app.services.human_takeover_service import close_assignment_takeover
+from app.services.appointment_service import AppointmentService
 
 
 router = APIRouter()
@@ -61,7 +62,7 @@ async def eligible_doctor(db, doctor_id):
             DoctorApplication.status == "approved",
             DoctorApplication.reviewed_at.is_not(None),
         )
-        .with_for_update()
+        .with_for_update(key_share=True)
     )
 
     return result.scalar_one_or_none()
@@ -85,7 +86,7 @@ async def propose_assignment(
             User.id == payload.client_id,
             User.role == "client",
             User.account_status == "active",
-        ).with_for_update()
+        ).with_for_update(key_share=True)
     )
 
     client = result.scalar_one_or_none()
@@ -110,7 +111,7 @@ async def propose_assignment(
 
     result = await db.execute(
         support_query
-        .with_for_update()
+        .with_for_update(key_share=True)
         .execution_options(populate_existing=True)
     )
 
@@ -214,7 +215,7 @@ async def close_linked_support_request(
             SupportRequest.assignment_id == assignment_id,
             SupportRequest.status == "assigned",
         )
-        .with_for_update()
+        .with_for_update(key_share=True)
     )
 
     support_request = result.scalar_one_or_none()
@@ -231,7 +232,7 @@ async def get_client_assignment(db, assignment_id, client_id):
             DoctorAssignment.id == assignment_id,
             DoctorAssignment.client_id == client_id,
         )
-        .with_for_update()
+        .with_for_update(key_share=True)
     )
 
     assignment = result.scalar_one_or_none()
@@ -312,6 +313,10 @@ async def revoke_assignment(
         db, assignment.id
     )
 
+    await AppointmentService.cancel_assignment_appointments(
+        db, assignment.id
+    )
+
     await close_linked_support_request(
         db,
         assignment.id,
@@ -347,7 +352,7 @@ async def complete_assignment(
             DoctorAssignment.id == assignment_id,
             DoctorAssignment.doctor_id == doctor.id,
         )
-        .with_for_update()
+        .with_for_update(key_share=True)
     )
 
     assignment = result.scalar_one_or_none()
@@ -365,6 +370,10 @@ async def complete_assignment(
     assignment.ended_at = datetime.now(timezone.utc)
 
     await close_assignment_takeover(
+        db, assignment.id
+    )
+
+    await AppointmentService.cancel_assignment_appointments(
         db, assignment.id
     )
 

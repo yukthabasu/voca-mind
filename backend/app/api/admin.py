@@ -14,6 +14,7 @@ from app.database import get_db
 from app.models.user import User
 from app.models.doctor_application import DoctorApplication
 from app.models.doctor_review import DoctorReview
+from app.services.appointment_service import AppointmentService
 
 
 router = APIRouter()
@@ -146,7 +147,7 @@ async def review_application(
             DoctorApplication.id == application_id,
             User.role == "doctor",
         )
-        .with_for_update()
+        .with_for_update(key_share=True)
     )
 
     row = result.one_or_none()
@@ -202,6 +203,10 @@ async def review_application(
         user.account_status = "suspended"
         user.is_verified = False
         decision = "suspended"
+
+        await AppointmentService.cancel_doctor_appointments(
+            db, user.id
+        )
 
     application.reviewed_at = now
 

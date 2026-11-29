@@ -1,4 +1,6 @@
 import time
+import asyncio
+from contextlib import suppress
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request, status
 from fastapi.exceptions import RequestValidationError
@@ -13,6 +15,10 @@ from app.knowledge.operation_executor import (
     shutdown_knowledge_executor,
 )
 from app.services.orchestrator_factory import reset_orchestrator_factory_cache
+from app.services.appointment_expiration import (
+    appointment_expiration_worker,
+)
+
 
 
 @asynccontextmanager
@@ -20,9 +26,19 @@ async def lifespan(app: FastAPI):
     """Manage application resources."""
     logger.info("Voca-Mind backend starting.")
 
+    expiration_task = asyncio.create_task(
+        appointment_expiration_worker(),
+        name="appointment-expiration",
+    )
+
     try:
         yield
     finally:
+        expiration_task.cancel()
+
+        with suppress(asyncio.CancelledError):
+            await expiration_task
+
         reset_orchestrator_factory_cache()
         try:
             await run_knowledge_operation(close_local_qdrant_client)

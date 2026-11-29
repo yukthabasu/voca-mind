@@ -7,6 +7,7 @@ import 'professional_api.dart';
 import 'professional_consent.dart';
 import 'professional_chat_screen.dart';
 import 'notifications_screen.dart';
+import 'appointment_screen.dart';
 
 class ProfessionalDashboardScreen extends StatefulWidget {
   final String role;
@@ -150,6 +151,17 @@ class _ProfessionalDashboardScreenState
     );
   }
 
+  Future<void> openAppointments({String? assignmentId}) async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) =>
+            AppointmentScreen(role: widget.role, assignmentId: assignmentId),
+      ),
+    );
+    if (mounted) await refresh();
+  }
+
   Widget assignmentCard(Map<String, dynamic> item) {
     final id = item['id'].toString();
     final status = item['status'].toString();
@@ -210,6 +222,14 @@ class _ProfessionalDashboardScreenState
                 icon: const Icon(Icons.chat_outlined),
                 label: const Text('Professional messaging'),
               ),
+              if (isClient)
+                OutlinedButton.icon(
+                  onPressed: busy || !loaded
+                      ? null
+                      : () => openAppointments(assignmentId: id),
+                  icon: const Icon(Icons.event_available_outlined),
+                  label: const Text('Book appointment'),
+                ),
               const Divider(),
               Text(
                 'Professional session: '
@@ -253,7 +273,7 @@ class _ProfessionalDashboardScreenState
               actionButton(
                 'Revoke assignment',
                 'Remove this assignment and close its professional '
-                    'messaging and session access.',
+                    'messaging and session access. Open appointments will be cancelled.',
                 () => api.assignmentAction(id, 'revoke'),
               ),
 
@@ -342,6 +362,16 @@ class _ProfessionalDashboardScreenState
                   'or guaranteed immediate assistance.',
             ),
 
+            const SizedBox(height: 16),
+            VocaFeatureCard(
+              title: isClient ? 'My appointments' : 'Consultation schedule',
+              subtitle: isClient
+                  ? 'Review appointment requests and history.'
+                  : 'Publish availability and manage appointments.',
+              icon: Icons.calendar_month_outlined,
+              onTap: busy ? null : () => openAppointments(),
+            ),
+            const SizedBox(height: 16),
             if (isClient) ...[
               const Text(
                 'Support requests',

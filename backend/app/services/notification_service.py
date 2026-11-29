@@ -20,6 +20,12 @@ ALLOWED_EVENTS = frozenset({
     "takeover_accepted",
     "takeover_cancelled",
     "takeover_ended",
+    "appointment_requested",
+    "appointment_confirmed",
+    "appointment_rejected",
+    "appointment_cancelled",
+    "appointment_completed",
+    "appointment_expired",
 })
 
 

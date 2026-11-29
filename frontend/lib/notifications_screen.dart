@@ -78,6 +78,12 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       'takeover_accepted': 'Professional session accepted',
       'takeover_cancelled': 'Professional session cancelled',
       'takeover_ended': 'Professional session ended',
+      'appointment_requested': 'New appointment request',
+      'appointment_confirmed': 'Appointment confirmed',
+      'appointment_rejected': 'Appointment declined',
+      'appointment_cancelled': 'Appointment cancelled',
+      'appointment_completed': 'Appointment completed',
+      'appointment_expired': 'Appointment expired',
     };
     return labels[event] ?? 'Account update';
   }

@@ -24,7 +24,7 @@ class Notification(Base):
             "'assignment_accepted', "
             "'assignment_revoked', "
             "'assignment_completed', "
-            "'professional_message', 'takeover_requested', 'takeover_accepted', 'takeover_cancelled', 'takeover_ended')",
+            "'professional_message', 'takeover_requested', 'takeover_accepted', 'takeover_cancelled', 'takeover_ended', 'appointment_requested', 'appointment_confirmed', 'appointment_rejected', 'appointment_cancelled', 'appointment_completed', 'appointment_expired')",
             name="ck_notification_event_type",
         ),
         Index(
