@@ -111,3 +111,7 @@ api_router.include_router(
 from app.api.appointments import router as appointment_router
 
 api_router.include_router(appointment_router)
+
+from app.api.push_notifications import router as push_router
+
+api_router.include_router(push_router)

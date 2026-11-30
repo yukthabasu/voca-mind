@@ -1,3 +1,5 @@
+import 'logout_service.dart';
+import 'push_settings_screen.dart';
 import 'memory_screen.dart';
 import 'design/voca_widgets.dart';
 
@@ -118,7 +120,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (confirm != true || !mounted) return;
 
     try {
-      await FirebaseAuth.instance.signOut();
+      final signedOut = await LogoutService.signOut(context);
+      if (!signedOut) return;
 
       if (!mounted) return;
 
@@ -213,6 +216,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   onTap: () => Navigator.push(
                     context,
                     MaterialPageRoute(builder: (_) => const MemoryScreen()),
+                  ),
+                ),
+                const SizedBox(height: 25),
+                const VocaSectionHeading(
+                  title: 'Notifications',
+                  subtitle: 'Choose how you receive updates.',
+                ),
+                const SizedBox(height: 12),
+                VocaFeatureCard(
+                  title: 'Push notifications',
+                  subtitle: 'Manage permissions and registered devices.',
+                  icon: Icons.notifications_outlined,
+                  secondary: true,
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const PushSettingsScreen(),
+                    ),
                   ),
                 ),
                 const SizedBox(height: 25),

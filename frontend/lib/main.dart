@@ -1,3 +1,5 @@
+import 'push_refresh_service.dart';
+import 'logout_service.dart';
 import 'memory_screen.dart';
 import 'design/voca_widgets.dart';
 import 'design/voca_theme.dart';
@@ -23,6 +25,7 @@ Future<void> main() async {
 
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 
+  PushRefreshService.start();
   runApp(const VocaMindApp());
 }
 
@@ -254,7 +257,7 @@ class AccountMessageScreen extends StatelessWidget {
             tooltip: 'Logout',
             icon: const Icon(Icons.logout),
             onPressed: () async {
-              await FirebaseAuth.instance.signOut();
+              await LogoutService.signOut(context);
             },
           ),
         ],
@@ -305,7 +308,7 @@ class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
   Future<void> _signOut(BuildContext context) async {
-    await FirebaseAuth.instance.signOut();
+    await LogoutService.signOut(context);
   }
 
   void _openSettings(BuildContext context) {

@@ -1,7 +1,7 @@
+import 'logout_service.dart';
 import 'design/voca_widgets.dart';
 
 import 'package:flutter/material.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 
 import 'admin_api.dart';
 
@@ -516,7 +516,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             onPressed: _busy
                 ? null
                 : () async {
-                    await FirebaseAuth.instance.signOut();
+                    await LogoutService.signOut(context);
                   },
             icon: const Icon(Icons.logout),
           ),

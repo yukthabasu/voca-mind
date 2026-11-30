@@ -1,7 +1,7 @@
+import 'logout_service.dart';
 import 'design/voca_widgets.dart';
 
 import 'package:flutter/material.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 
 import 'api_service.dart';
 
@@ -211,7 +211,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
             tooltip: 'Logout',
             onPressed: _isSubmitting
                 ? null
-                : () => FirebaseAuth.instance.signOut(),
+                : () => LogoutService.signOut(context),
             icon: const Icon(Icons.logout),
           ),
         ],

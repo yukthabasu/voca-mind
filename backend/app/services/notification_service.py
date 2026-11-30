@@ -49,6 +49,9 @@ async def create_notification(
     db.add(notification)
     await db.flush()
 
+    from app.services.push_outbox import enqueue_push_notification
+    await enqueue_push_notification(db, notification)
+
     return notification
 
 

@@ -1,7 +1,8 @@
+import 'logout_service.dart';
+import 'push_settings_screen.dart';
 import 'design/voca_widgets.dart';
 
 import 'package:flutter/material.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 
 import 'professional_api.dart';
 import 'professional_consent.dart';
@@ -307,6 +308,18 @@ class _ProfessionalDashboardScreenState
         ),
         actions: [
           IconButton(
+            tooltip: 'Notification settings',
+            onPressed: busy
+                ? null
+                : () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const PushSettingsScreen(),
+                    ),
+                  ),
+            icon: const Icon(Icons.notifications_active_outlined),
+          ),
+          IconButton(
             tooltip: 'Notifications',
             onPressed: busy
                 ? null
@@ -326,7 +339,7 @@ class _ProfessionalDashboardScreenState
           if (!isClient)
             IconButton(
               tooltip: 'Logout',
-              onPressed: busy ? null : () => FirebaseAuth.instance.signOut(),
+              onPressed: busy ? null : () => LogoutService.signOut(context),
               icon: const Icon(Icons.logout),
             ),
         ],

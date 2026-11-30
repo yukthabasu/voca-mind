@@ -1,8 +1,8 @@
+import 'logout_service.dart';
 import 'design/voca_widgets.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 
 import 'guardian_api.dart';
 
@@ -84,7 +84,7 @@ class _GuardianDashboardScreenState extends State<GuardianDashboardScreen> {
           IconButton(
             tooltip: 'Logout',
             onPressed: () async {
-              await FirebaseAuth.instance.signOut();
+              await LogoutService.signOut(context);
             },
             icon: const Icon(Icons.logout),
           ),

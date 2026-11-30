@@ -18,6 +18,7 @@ from app.services.orchestrator_factory import reset_orchestrator_factory_cache
 from app.services.appointment_expiration import (
     appointment_expiration_worker,
 )
+from app.services.push_worker import push_delivery_worker
 
 
 
@@ -30,10 +31,14 @@ async def lifespan(app: FastAPI):
         appointment_expiration_worker(),
         name="appointment-expiration",
     )
+    push_task = asyncio.create_task(push_delivery_worker())
 
     try:
         yield
     finally:
+        push_task.cancel()
+        with suppress(asyncio.CancelledError):
+            await push_task
         expiration_task.cancel()
 
         with suppress(asyncio.CancelledError):
