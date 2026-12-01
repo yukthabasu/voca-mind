@@ -3,11 +3,15 @@ import uuid
 from datetime import date, datetime, timezone
 from typing import TYPE_CHECKING, List, Optional
 
-from sqlalchemy import Boolean, Date, DateTime, String, text
+from sqlalchemy import Boolean, DateTime, String, Text, text
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base
+from app.security.encrypted_field import (
+    encrypted_field_property,
+    encrypted_date_property,
+)
 
 
 if TYPE_CHECKING:
@@ -16,6 +20,16 @@ if TYPE_CHECKING:
 
 class User(Base):
     """Voca Mind user model supporting clients, doctors, and guardians."""
+
+    def __init__(self, **kwargs):
+        """Bind record identity before encrypting private fields."""
+
+        if "id" in kwargs:
+            identity = kwargs.pop("id")
+            kwargs = {"id": identity, **kwargs}
+
+        super().__init__(**kwargs)
+
 
     __tablename__ = "users"
 
@@ -43,16 +57,30 @@ class User(Base):
         server_default="client",
     )
 
-    display_name: Mapped[Optional[str]] = mapped_column(
-        String(150),
+    _encrypted_display_name: Mapped[Optional[str]] = mapped_column(
+        "display_name",
+        Text,
+        nullable=True,
+    )
+
+    display_name = encrypted_field_property(
+        "users",
+        "display_name",
+        maximum=150,
         nullable=True,
     )
 
     # Used for client age eligibility (18-30 at registration).
     # Eligibility enforcement will be implemented separately.
-    date_of_birth: Mapped[Optional[date]] = mapped_column(
-        Date,
+    _encrypted_date_of_birth: Mapped[Optional[str]] = mapped_column(
+        "date_of_birth",
+        Text,
         nullable=True,
+    )
+
+    date_of_birth = encrypted_date_property(
+        "users",
+        "date_of_birth",
     )
 
     # Allowed values: pending, active, suspended.

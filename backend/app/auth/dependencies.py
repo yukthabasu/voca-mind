@@ -4,6 +4,7 @@
 from typing import Any, Dict, Iterable
 
 from fastapi import Depends, HTTPException, Request, status
+from starlette.concurrency import run_in_threadpool
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -32,7 +33,13 @@ async def get_firebase_identity(
     Returns the verified Firebase UID.
     """
 
-    if credentials is None:
+    if (
+        credentials is None
+        or credentials.scheme.lower() != "bearer"
+        or not credentials.credentials
+        or len(credentials.credentials) > 16384
+        or any(char.isspace() for char in credentials.credentials)
+    ):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Missing or invalid authorization token",
@@ -40,14 +47,12 @@ async def get_firebase_identity(
         )
 
     try:
-        decoded_token: Dict[str, Any] = verify_firebase_id_token(
-            credentials.credentials
+        decoded_token: Dict[str, Any] = await run_in_threadpool(
+            verify_firebase_id_token,
+            credentials.credentials,
         )
     except Exception:
-        logger.warning(
-            f"Failed authentication attempt on "
-            f"{request.method} {request.url.path}"
-        )
+        logger.warning("Authentication verification failed.")
 
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -57,7 +62,13 @@ async def get_firebase_identity(
 
     firebase_uid = decoded_token.get("uid")
 
-    if not isinstance(firebase_uid, str) or not firebase_uid:
+    if (
+        not isinstance(firebase_uid, str)
+        or not firebase_uid
+        or len(firebase_uid) > 128
+        or firebase_uid != firebase_uid.strip()
+        or any(ord(char) < 32 or ord(char) == 127 for char in firebase_uid)
+    ):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid authentication credentials",

@@ -5,6 +5,7 @@ from sqlalchemy import DateTime, ForeignKey, String, Text
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.models.base import Base
+from app.security.encrypted_content import encrypted_content_property
 
 if TYPE_CHECKING:
     from app.models.conversation import Conversation
@@ -12,6 +13,16 @@ if TYPE_CHECKING:
 
 class Message(Base):
     """Message database model."""
+
+    def __init__(self, **kwargs):
+        """Bind record identity before encrypting private fields."""
+
+        if "id" in kwargs:
+            identity = kwargs.pop("id")
+            kwargs = {"id": identity, **kwargs}
+
+        super().__init__(**kwargs)
+
 
     __tablename__ = "messages"
 
@@ -31,9 +42,16 @@ class Message(Base):
         String(32),
         nullable=False,
     )
-    content: Mapped[str] = mapped_column(
+    _encrypted_content: Mapped[str] = mapped_column(
+        "content",
         Text,
         nullable=False,
+    )
+
+    content = encrypted_content_property(
+        "messages",
+        maximum=None,
+        require_nonempty=False,
     )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),

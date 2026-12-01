@@ -259,7 +259,7 @@ async def list_eligible_professionals(
             DoctorApplication.status == "approved",
             DoctorApplication.reviewed_at.is_not(None),
         )
-        .order_by(User.display_name, User.id)
+        .order_by(User.id)
         .offset(offset)
         .limit(limit)
     )

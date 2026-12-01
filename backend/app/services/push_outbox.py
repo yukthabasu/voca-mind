@@ -72,6 +72,8 @@ async def enqueue_push_notification(db, notification):
             )
             .order_by(PushDevice.id)
             .limit(10)
+            .with_for_update(key_share=True)
+            .execution_options(populate_existing=True)
         )
     ).all()
 

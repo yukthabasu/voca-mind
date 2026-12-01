@@ -1,4 +1,5 @@
 import os
+import threading
 from typing import Any, Dict
 import firebase_admin
 from firebase_admin import auth, credentials
@@ -6,7 +7,15 @@ from app.config import settings
 from app.logger import logger
 
 
+_firebase_init_lock = threading.RLock()
+
+
 def init_firebase() -> None:
+    with _firebase_init_lock:
+        _initialize_firebase()
+
+
+def _initialize_firebase() -> None:
     """Initializes the Firebase Admin SDK if not already initialized.
     
     Credentials MUST come from environment variables or secure local paths.
@@ -22,18 +31,22 @@ def init_firebase() -> None:
     try:
         if settings.FIREBASE_CREDENTIALS_PATH and os.path.exists(settings.FIREBASE_CREDENTIALS_PATH):
             cred = credentials.Certificate(settings.FIREBASE_CREDENTIALS_PATH)
-            firebase_admin.initialize_app(cred)
+            firebase_admin.initialize_app(cred, options={"httpTimeout": 20})
             logger.info("Firebase Admin SDK initialized with certificate file.")
         elif settings.FIREBASE_PROJECT_ID:
-            options = {"projectId": settings.FIREBASE_PROJECT_ID}
+            options = {"projectId": settings.FIREBASE_PROJECT_ID, "httpTimeout": 20}
             firebase_admin.initialize_app(options=options)
             logger.info("Firebase Admin SDK initialized with project ID.")
         else:
             # Fallback to default application credentials or uninitialized placeholder
-            firebase_admin.initialize_app()
+            firebase_admin.initialize_app(options={"httpTimeout": 20})
             logger.info("Firebase Admin SDK initialized with default application credentials.")
     except Exception as e:
-        logger.warning(f"Firebase Admin SDK initialization deferred or warning: {str(e)}")
+        logger.warning(
+            "Firebase initialization failed: %s",
+            type(e).__name__,
+        )
+        raise RuntimeError("Authentication service unavailable") from None
 
 
 def verify_firebase_id_token(token: str) -> Dict[str, Any]:
@@ -45,8 +58,11 @@ def verify_firebase_id_token(token: str) -> Dict[str, Any]:
     """
     init_firebase()
     try:
-        decoded_token = auth.verify_id_token(token)
+        decoded_token = auth.verify_id_token(
+            token,
+            check_revoked=True,
+        )
         return decoded_token
-    except Exception as e:
+    except Exception:
         # Raise generic ValueError without exposing detailed verification stack traces
-        raise ValueError("Token verification failed") from e
+        raise ValueError("Token verification failed") from None

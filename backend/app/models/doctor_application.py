@@ -9,16 +9,28 @@ from sqlalchemy import (
     DateTime,
     ForeignKey,
     String,
+    Text,
     UniqueConstraint,
 )
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base
+from app.security.encrypted_field import encrypted_field_property
 
 
 class DoctorApplication(Base):
     """Stores professional credentials pending platform review."""
+
+    def __init__(self, **kwargs):
+        """Bind record identity before encrypting private fields."""
+
+        if "id" in kwargs:
+            identity = kwargs.pop("id")
+            kwargs = {"id": identity, **kwargs}
+
+        super().__init__(**kwargs)
+
 
     __tablename__ = "doctor_applications"
 
@@ -46,19 +58,40 @@ class DoctorApplication(Base):
         index=True,
     )
 
-    registration_number: Mapped[str] = mapped_column(
-        String(100),
+    _encrypted_registration_number: Mapped[str] = mapped_column(
+        "registration_number",
+        Text,
         nullable=False,
     )
 
-    licensing_authority: Mapped[str] = mapped_column(
-        String(150),
+    registration_number = encrypted_field_property(
+        "doctor_applications",
+        "registration_number",
+        maximum=100,
+    )
+
+    _encrypted_licensing_authority: Mapped[str] = mapped_column(
+        "licensing_authority",
+        Text,
         nullable=False,
     )
 
-    specialization: Mapped[str] = mapped_column(
-        String(150),
+    licensing_authority = encrypted_field_property(
+        "doctor_applications",
+        "licensing_authority",
+        maximum=150,
+    )
+
+    _encrypted_specialization: Mapped[str] = mapped_column(
+        "specialization",
+        Text,
         nullable=False,
+    )
+
+    specialization = encrypted_field_property(
+        "doctor_applications",
+        "specialization",
+        maximum=150,
     )
 
     status: Mapped[str] = mapped_column(

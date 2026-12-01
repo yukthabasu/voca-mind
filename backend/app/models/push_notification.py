@@ -11,6 +11,7 @@ from sqlalchemy import (
     Index,
     Integer,
     String,
+    Text,
     UniqueConstraint,
     text,
 )
@@ -18,6 +19,7 @@ from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base
+from app.security.encryption import get_data_cipher
 
 
 def utc_now():
@@ -56,6 +58,16 @@ class PushPreference(Base):
 
 
 class PushDevice(Base):
+
+
+    def __init__(self, **kwargs):
+        """Bind record identity before encrypting private fields."""
+
+        if "id" in kwargs:
+            identity = kwargs.pop("id")
+            kwargs = {"id": identity, **kwargs}
+
+        super().__init__(**kwargs)
 
     __tablename__ = "push_devices"
 
@@ -97,10 +109,39 @@ class PushDevice(Base):
         nullable=False,
     )
 
-    token: Mapped[str] = mapped_column(
-        String(4096),
+    _encrypted_token: Mapped[str] = mapped_column(
+        "token",
+        Text,
         nullable=False,
     )
+
+    @property
+    def token(self) -> str:
+        if self.id is None:
+            raise ValueError("Device identity unavailable.")
+
+        return get_data_cipher().decrypt(
+            self._encrypted_token,
+            context=f"push_devices:{self.id}:token",
+        )
+
+    @token.setter
+    def token(self, value: str) -> None:
+        if (
+            not isinstance(value, str)
+            or not 20 <= len(value) <= 4096
+            or not value.isascii()
+            or any(ord(char) < 33 or ord(char) > 126 for char in value)
+        ):
+            raise ValueError("Invalid notification token.")
+
+        if self.id is None:
+            self.id = uuid.uuid4()
+
+        self._encrypted_token = get_data_cipher().encrypt(
+            value,
+            context=f"push_devices:{self.id}:token",
+        )
 
     token_hash: Mapped[str] = mapped_column(
         String(64),

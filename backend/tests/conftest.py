@@ -232,3 +232,62 @@ def signed_test_approval(tmp_path, monkeypatch):
         return load_registry()
 
     return configure
+
+
+# Each independent test receives fresh middleware state.
+# Production rate limits remain unchanged.
+@pytest.fixture(autouse=True)
+def isolate_api_security_rate_limiter():
+    from app.main import app
+    from app.middleware.api_security import ApiSecurityMiddleware
+
+    middleware = app.middleware_stack
+
+    while middleware is not None:
+        if isinstance(middleware, ApiSecurityMiddleware):
+            middleware.limiter.clients.clear()
+            break
+
+        middleware = getattr(middleware, "app", None)
+
+    yield
+
+    middleware = app.middleware_stack
+
+    while middleware is not None:
+        if isinstance(middleware, ApiSecurityMiddleware):
+            middleware.limiter.clients.clear()
+            break
+
+        middleware = getattr(middleware, "app", None)
+
+
+@pytest.fixture(autouse=True)
+def isolate_data_encryption_key(monkeypatch):
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+    from app.security import encryption
+
+    key = AESGCM.generate_key(bit_length=256)
+
+    original_load_key = encryption.load_key
+
+    def isolated_load_key(
+        version=encryption.CURRENT_VERSION,
+        key_dir=None,
+    ):
+        if (
+            key_dir is None
+            and version == encryption.CURRENT_VERSION
+        ):
+            return key
+
+        return original_load_key(
+            version=version,
+            key_dir=key_dir,
+        )
+
+    monkeypatch.setattr(
+        encryption,
+        "load_key",
+        isolated_load_key,
+    )

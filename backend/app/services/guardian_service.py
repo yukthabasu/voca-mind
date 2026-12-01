@@ -148,7 +148,7 @@ class GuardianService:
         Includes the guardian's display_name for client transparency.
         """
         stmt = (
-            select(GuardianAuthorization, User.display_name)
+            select(GuardianAuthorization, User)
             .join(User, GuardianAuthorization.guardian_id == User.id)
             .where(GuardianAuthorization.client_id == client_id)
         )
@@ -158,7 +158,10 @@ class GuardianService:
 
         stmt = stmt.order_by(GuardianAuthorization.created_at.desc())
         result = await db.execute(stmt)
-        return list(result.all())
+        return [
+            (authorization, guardian.display_name)
+            for authorization, guardian in result.all()
+        ]
 
     @staticmethod
     async def revoke_authorization_by_id(

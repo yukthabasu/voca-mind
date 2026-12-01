@@ -3,19 +3,30 @@
 import uuid
 from datetime import datetime, timezone
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, String
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Text
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base
+from app.security.encrypted_field import encrypted_wellbeing_property
 
 
 class GuardianWellbeing(Base):
+
+    def __init__(self, **kwargs):
+        """Bind record identity before encrypting private fields."""
+
+        if "authorization_id" in kwargs:
+            identity = kwargs.pop("authorization_id")
+            kwargs = {"authorization_id": identity, **kwargs}
+
+        super().__init__(**kwargs)
+
     __tablename__ = "guardian_wellbeing"
 
     __table_args__ = (
         CheckConstraint(
-            "wellbeing IN ('doing_well', 'managing', 'would_like_support')",
+            "length(wellbeing) >= 49 AND substr(wellbeing, 1, 9) = 'vmenc:v1:'",
             name="ck_guardian_wellbeing_status",
         ),
     )
@@ -26,10 +37,13 @@ class GuardianWellbeing(Base):
         primary_key=True,
     )
 
-    wellbeing: Mapped[str] = mapped_column(
-        String(30),
+    _encrypted_wellbeing: Mapped[str] = mapped_column(
+        "wellbeing",
+        Text,
         nullable=False,
     )
+
+    wellbeing = encrypted_wellbeing_property()
 
     shared_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),

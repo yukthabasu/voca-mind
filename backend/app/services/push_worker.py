@@ -2,6 +2,8 @@
 
 import asyncio
 import logging
+import hashlib
+import hmac
 
 from datetime import datetime, timezone, timedelta
 from uuid import uuid4
@@ -27,6 +29,7 @@ logger = logging.getLogger("voca_mind")
 MAX_ATTEMPTS = 5
 POLL_SECONDS = 15
 LEASE_SECONDS = 300
+SEND_TIMEOUT_SECONDS = 30
 MAX_DELIVERY_AGE = timedelta(minutes=15)
 MAX_DEVICE_AGE = timedelta(days=30)
 
@@ -221,7 +224,19 @@ async def eligible_token(db, delivery_id, lease_id):
     ):
         return None
 
-    return device.token
+    token = device.token
+
+    actual_hash = hashlib.sha256(
+        token.encode("utf-8")
+    ).hexdigest()
+
+    if not hmac.compare_digest(
+        actual_hash,
+        device.token_hash,
+    ):
+        return None
+
+    return token
 
 
 async def record_result(
@@ -258,8 +273,53 @@ async def record_result(
         delivery is None
         or delivery.status != "processing"
         or delivery.lease_id != lease_id
+        or delivery.lease_expires_at is None
+        or as_utc(delivery.lease_expires_at) <= utc_now()
     ):
         return False
+
+    if (
+        device is None
+        or not device.is_active
+        or device.consent_version != delivery.consent_version
+    ):
+        finish(
+            delivery,
+            "cancelled",
+            "authorization_changed",
+        )
+        await db.flush()
+        return True
+
+    if token is not None:
+        token_hash = hashlib.sha256(
+            token.encode("utf-8")
+        ).hexdigest()
+
+        if not hmac.compare_digest(
+            token_hash,
+            device.token_hash,
+        ):
+            finish(
+                delivery,
+                "cancelled",
+                "token_changed",
+            )
+            await db.flush()
+            return True
+
+    if (
+        result != "sent"
+        and as_utc(delivery.created_at)
+        <= utc_now() - MAX_DELIVERY_AGE
+    ):
+        finish(
+            delivery,
+            "cancelled",
+            "delivery_expired",
+        )
+        await db.flush()
+        return True
 
     if result == "sent":
 
@@ -290,6 +350,14 @@ async def record_result(
 
             await db.delete(device)
 
+    elif result == "delivery_timeout":
+
+        finish(
+            delivery,
+            "failed",
+            "delivery_outcome_unknown",
+        )
+
     elif result == "permanent_error":
 
         finish(
@@ -310,10 +378,7 @@ async def record_result(
 
         else:
 
-            delivery.status = "pending"
-            delivery.last_error_code = "temporary_failure"
-
-            delivery.next_attempt_at = (
+            next_attempt = (
                 utc_now()
                 + timedelta(
                     seconds=retry_delay(
@@ -322,7 +387,21 @@ async def record_result(
                 )
             )
 
-            clear_lease(delivery)
+            if next_attempt >= (
+                as_utc(delivery.created_at)
+                + MAX_DELIVERY_AGE
+            ):
+                finish(
+                    delivery,
+                    "cancelled",
+                    "delivery_expired",
+                )
+            else:
+                delivery.status = "pending"
+                delivery.last_error_code = "temporary_failure"
+                delivery.next_attempt_at = next_attempt
+
+                clear_lease(delivery)
 
     await db.flush()
 
@@ -364,13 +443,20 @@ async def process_one(
 
         try:
 
-            await sender(token)
+            await asyncio.wait_for(
+                sender(token),
+                timeout=SEND_TIMEOUT_SECONDS,
+            )
 
             result = "sent"
 
         except asyncio.CancelledError:
 
             raise
+
+        except TimeoutError:
+
+            result = "delivery_timeout"
 
         except messaging.UnregisteredError:
 

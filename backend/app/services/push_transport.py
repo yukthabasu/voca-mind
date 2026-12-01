@@ -2,6 +2,7 @@
 
 import asyncio
 from datetime import timedelta
+import time
 
 from firebase_admin import messaging
 
@@ -12,7 +13,7 @@ PUSH_TITLE = "VocaMind"
 
 PUSH_BODY = "You have a new update. Open the app to view it."
 
-PUSH_TTL_SECONDS = 300
+PUSH_TTL_SECONDS = 60
 
 
 def build_push_message(token: str):
@@ -36,6 +37,7 @@ def build_push_message(token: str):
             headers={
                 "apns-priority": "5",
                 "apns-collapse-id": "voca_update",
+                "apns-expiration": str(int(time.time()) + PUSH_TTL_SECONDS),
             },
         ),
     )

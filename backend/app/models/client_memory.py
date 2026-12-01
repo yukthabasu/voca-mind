@@ -16,6 +16,7 @@ from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base
+from app.security.encrypted_content import encrypted_content_property
 
 
 class ClientMemorySettings(Base):
@@ -49,6 +50,16 @@ class ClientMemorySettings(Base):
 
 
 class ClientMemory(Base):
+
+    def __init__(self, **kwargs):
+        """Bind record identity before encrypting private fields."""
+
+        if "id" in kwargs:
+            identity = kwargs.pop("id")
+            kwargs = {"id": identity, **kwargs}
+
+        super().__init__(**kwargs)
+
     __tablename__ = "client_memories"
 
     __table_args__ = (
@@ -58,7 +69,7 @@ class ClientMemory(Base):
             name="ck_client_memory_category",
         ),
         CheckConstraint(
-            "length(content) BETWEEN 1 AND 1000",
+            "length(content) >= 49 AND substr(content, 1, 9) = 'vmenc:v1:'",
             name="ck_client_memory_content_length",
         ),
         Index(
@@ -85,9 +96,16 @@ class ClientMemory(Base):
         nullable=False,
     )
 
-    content: Mapped[str] = mapped_column(
+    _encrypted_content: Mapped[str] = mapped_column(
+        "content",
         Text,
         nullable=False,
+    )
+
+    content = encrypted_content_property(
+        "client_memories",
+        maximum=1000,
+        require_nonempty=True,
     )
 
     consent_version: Mapped[uuid.UUID] = mapped_column(

@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'push_api.dart';
+import 'push_account_guard.dart';
 import 'push_device_service.dart';
 import 'push_operation_queue.dart';
 import 'push_refresh_policy.dart';
@@ -24,7 +25,11 @@ class PushRefreshService {
       (token) {
         final uid = FirebaseAuth.instance.currentUser?.uid;
 
-        if (uid == null || token.trim().isEmpty) return;
+        if (uid == null ||
+            token.trim().isEmpty ||
+            PushAccountGuard.isLoggingOut(uid)) {
+          return;
+        }
 
         unawaited(_refresh(uid, token));
       },
@@ -37,13 +42,20 @@ class PushRefreshService {
   static Future<void> _refresh(String uid, String token) async {
     try {
       await PushOperationQueue.run(() async {
-        bool sameAccount() => FirebaseAuth.instance.currentUser?.uid == uid;
+        bool sameAccount() => PushAccountGuard.allowsRegistration(
+          expectedUid: uid,
+          currentUid: FirebaseAuth.instance.currentUser?.uid,
+        );
 
         if (!sameAccount()) return;
 
         final storage = await SharedPreferences.getInstance();
 
         final key = 'voca_push_installation_$uid';
+
+        final registrationKey = 'voca_push_registered_$uid';
+
+        if (storage.getBool(registrationKey) != true) return;
 
         final installation = storage.getString(key);
 
@@ -87,7 +99,11 @@ class PushRefreshService {
 
         if (!allowed) return;
 
-        if (storage.getString(key) != installation) return;
+        if (!sameAccount() ||
+            storage.getBool(registrationKey) != true ||
+            storage.getString(key) != installation) {
+          return;
+        }
 
         await api.register(
           installationId: installation,

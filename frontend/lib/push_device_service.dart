@@ -6,6 +6,8 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'push_api.dart';
+import 'push_account_guard.dart';
+import 'push_cleanup.dart';
 import 'push_operation_queue.dart';
 
 class PushDeviceService {
@@ -25,6 +27,45 @@ class PushDeviceService {
       !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
 
   String get _installationKey => 'voca_push_installation_$_uid';
+
+  String get _registrationKey => 'voca_push_registered_$_uid';
+
+  void _checkRegistrationAllowed() {
+    _checkAccount();
+
+    if (!PushAccountGuard.allowsRegistration(
+      expectedUid: _uid,
+      currentUid: FirebaseAuth.instance.currentUser?.uid,
+    )) {
+      throw StateError('Account logout is in progress.');
+    }
+  }
+
+  Future<String?> existingInstallationId() async {
+    _checkAccount();
+
+    final storage = await SharedPreferences.getInstance();
+
+    _checkAccount();
+
+    return storage.getString(_installationKey);
+  }
+
+  Future<void> setLocalRegistration(bool enabled) async {
+    _checkAccount();
+
+    final storage = await SharedPreferences.getInstance();
+
+    _checkAccount();
+
+    final saved = await storage.setBool(_registrationKey, enabled);
+
+    if (!saved) {
+      throw StateError('Notification state could not be saved.');
+    }
+
+    _checkAccount();
+  }
 
   static String generateInstallationId() {
     final random = Random.secure();
@@ -60,7 +101,11 @@ class PushDeviceService {
 
     final created = generateInstallationId();
 
-    await storage.setString(_installationKey, created);
+    final saved = await storage.setString(_installationKey, created);
+
+    if (!saved) {
+      throw StateError('Installation state could not be saved.');
+    }
 
     _checkAccount();
 
@@ -100,7 +145,7 @@ class PushDeviceService {
   }
 
   Future<void> _registerCurrentDevice(PushPreferences preferences) async {
-    _checkAccount();
+    _checkRegistrationAllowed();
 
     if (!supported || !preferences.enabled) {
       throw StateError('Push notifications are not enabled.');
@@ -110,62 +155,105 @@ class PushDeviceService {
       throw StateError('Android notification permission is required.');
     }
 
-    _checkAccount();
+    _checkRegistrationAllowed();
 
     final id = await installationId();
 
-    await FirebaseMessaging.instance
-        .setAutoInitEnabled(true)
-        .timeout(const Duration(seconds: 10));
+    _checkRegistrationAllowed();
 
-    _checkAccount();
+    await setLocalRegistration(false);
 
-    // Retain FCM token compatibility with the backend.
-    // ignore: deprecated_member_use
-    final token = await FirebaseMessaging.instance.getToken().timeout(
-      const Duration(seconds: 30),
-    );
+    try {
+      _checkRegistrationAllowed();
 
-    _checkAccount();
+      await FirebaseMessaging.instance
+          .setAutoInitEnabled(true)
+          .timeout(const Duration(seconds: 10));
 
-    if (token == null || token.isEmpty) {
-      throw StateError('Device registration is unavailable.');
+      _checkRegistrationAllowed();
+
+      // ignore: deprecated_member_use
+      final token = await FirebaseMessaging.instance.getToken().timeout(
+        const Duration(seconds: 30),
+      );
+
+      _checkRegistrationAllowed();
+
+      if (token == null || token.isEmpty) {
+        throw StateError('Device registration is unavailable.');
+      }
+
+      await api.register(
+        installationId: id,
+        token: token,
+        consentVersion: preferences.consentVersion,
+      );
+
+      _checkRegistrationAllowed();
+
+      await setLocalRegistration(true);
+    } catch (_) {
+      if (FirebaseAuth.instance.currentUser?.uid == _uid) {
+        await PushCleanup.attempt(
+          () => clearLocalRegistrationUnlocked(preserveInstallation: true),
+        );
+      }
+
+      rethrow;
     }
-
-    await api.register(
-      installationId: id,
-      token: token,
-      consentVersion: preferences.consentVersion,
-    );
-
-    _checkAccount();
   }
 
   Future<void> clearLocalRegistration() {
-    return PushOperationQueue.run(clearLocalRegistrationUnlocked);
+    return PushOperationQueue.run(() => clearLocalRegistrationUnlocked());
   }
 
-  Future<void> clearLocalRegistrationUnlocked() async {
+  Future<void> clearLocalRegistrationUnlocked({
+    bool preserveInstallation = false,
+  }) async {
     _checkAccount();
 
+    final operations = <Future<void> Function()>[
+      () => setLocalRegistration(false),
+    ];
+
     if (supported) {
-      await FirebaseMessaging.instance
-          .setAutoInitEnabled(false)
-          .timeout(const Duration(seconds: 10));
+      operations.addAll([
+        () async {
+          _checkAccount();
+
+          await FirebaseMessaging.instance
+              .setAutoInitEnabled(false)
+              .timeout(const Duration(seconds: 10));
+        },
+        () async {
+          _checkAccount();
+
+          // ignore: deprecated_member_use
+          await FirebaseMessaging.instance.deleteToken().timeout(
+            const Duration(seconds: 15),
+          );
+        },
+      ]);
+    }
+
+    final complete = await PushCleanup.runAll(operations);
+
+    _checkAccount();
+
+    if (complete && !preserveInstallation) {
+      final storage = await SharedPreferences.getInstance();
 
       _checkAccount();
 
-      // Retain FCM token compatibility with the backend.
-      // ignore: deprecated_member_use
-      await FirebaseMessaging.instance.deleteToken().timeout(
-        const Duration(seconds: 15),
-      );
+      final removed = await storage.remove(_installationKey);
+
+      if (!removed) {
+        throw StateError('Installation cleanup was incomplete.');
+      }
     }
 
-    _checkAccount();
-
-    final storage = await SharedPreferences.getInstance();
-
-    await storage.remove(_installationKey);
+    if (!complete) {
+      throw StateError('Notification cleanup was incomplete.');
+    }
   }
 }

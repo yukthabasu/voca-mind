@@ -14,10 +14,21 @@ from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base
+from app.security.encrypted_field import encrypted_field_property
 
 
 class DoctorReview(Base):
     """Records administrator decisions on professional applications."""
+
+    def __init__(self, **kwargs):
+        """Bind record identity before encrypting private fields."""
+
+        if "id" in kwargs:
+            identity = kwargs.pop("id")
+            kwargs = {"id": identity, **kwargs}
+
+        super().__init__(**kwargs)
+
 
     __tablename__ = "doctor_reviews"
 
@@ -56,9 +67,16 @@ class DoctorReview(Base):
         nullable=False,
     )
 
-    reason: Mapped[str] = mapped_column(
+    _encrypted_reason: Mapped[str] = mapped_column(
+        "reason",
         Text,
         nullable=False,
+    )
+
+    reason = encrypted_field_property(
+        "doctor_reviews",
+        "reason",
+        maximum=None,
     )
 
     created_at: Mapped[datetime] = mapped_column(

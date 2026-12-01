@@ -4,6 +4,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
 import 'push_api.dart';
+import 'push_account_guard.dart';
 import 'push_device_service.dart';
 
 class PushSettingsScreen extends StatefulWidget {
@@ -34,7 +35,10 @@ class _PushSettingsScreenState extends State<PushSettingsScreen> {
   bool get _valid =>
       mounted &&
       !_accountChanged &&
-      FirebaseAuth.instance.currentUser?.uid == _uid;
+      PushAccountGuard.allowsRegistration(
+        expectedUid: _uid,
+        currentUid: FirebaseAuth.instance.currentUser?.uid,
+      );
 
   @override
   void initState() {
@@ -147,7 +151,7 @@ class _PushSettingsScreenState extends State<PushSettingsScreen> {
 
     if (current == null || _busy || !_valid) return;
 
-    if (!await _confirm(enabled) || !_valid) return;
+    if (!await _confirm(enabled) || !_valid || _busy) return;
 
     setState(() {
       _busy = true;
@@ -248,7 +252,7 @@ class _PushSettingsScreenState extends State<PushSettingsScreen> {
       ),
     );
 
-    if (confirmed != true || !_valid) return;
+    if (confirmed != true || !_valid || _busy) return;
 
     setState(() => _busy = true);
 
@@ -259,7 +263,7 @@ class _PushSettingsScreenState extends State<PushSettingsScreen> {
 
       if (!_valid) return;
 
-      final localId = await _device.installationId();
+      final localId = await _device.existingInstallationId();
 
       if (localId == device.installationId) {
         await _device.clearLocalRegistration();

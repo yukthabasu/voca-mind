@@ -58,8 +58,9 @@ async def grant_guardian_authorization(
     )
 
     # Retrieve guardian display name for UI response
-    guardian_name = await db.scalar(
-        select(User.display_name).where(User.id == payload.guardian_id)
+    guardian = await db.get(User, payload.guardian_id)
+    guardian_name = (
+        guardian.display_name if guardian is not None else None
     )
 
     resp = GuardianAuthorizationResponse.model_validate(auth)
@@ -139,8 +140,9 @@ async def revoke_authorization_by_id(
         consent_version=consent_version,
     )
 
-    guardian_name = await db.scalar(
-        select(User.display_name).where(User.id == auth.guardian_id)
+    guardian = await db.get(User, auth.guardian_id)
+    guardian_name = (
+        guardian.display_name if guardian is not None else None
     )
 
     resp = GuardianAuthorizationResponse.model_validate(auth)
@@ -169,8 +171,9 @@ async def revoke_authorization_by_guardian_id(
         consent_version=consent_version,
     )
 
-    guardian_name = await db.scalar(
-        select(User.display_name).where(User.id == auth.guardian_id)
+    guardian = await db.get(User, auth.guardian_id)
+    guardian_name = (
+        guardian.display_name if guardian is not None else None
     )
 
     resp = GuardianAuthorizationResponse.model_validate(auth)

@@ -61,6 +61,11 @@ app = FastAPI(
     redoc_url="/redoc" if settings.ENVIRONMENT != "production" else None,
 )
 
+from app.middleware.api_security import ApiSecurityMiddleware
+
+app.add_middleware(ApiSecurityMiddleware)
+
+
 # Include master API router under /api/v1
 app.include_router(api_router, prefix="/api/v1")
 

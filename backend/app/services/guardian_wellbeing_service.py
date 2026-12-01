@@ -119,9 +119,8 @@ async def list_guardian_dashboard(
     result = await db.execute(
         select(
             GuardianAuthorization.id,
-            User.display_name,
-            GuardianWellbeing.wellbeing,
-            GuardianWellbeing.shared_at,
+            User,
+            GuardianWellbeing,
         )
         .join(
             User,
@@ -156,9 +155,9 @@ async def list_guardian_dashboard(
     return [
         {
             "authorization_id": row[0],
-            "client_display_name": row[1],
-            "wellbeing": row[2],
-            "shared_at": row[3],
+            "client_display_name": row[1].display_name,
+            "wellbeing": row[2].wellbeing if row[2] is not None else None,
+            "shared_at": row[2].shared_at if row[2] is not None else None,
         }
         for row in result.all()
     ]

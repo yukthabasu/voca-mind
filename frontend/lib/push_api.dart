@@ -75,7 +75,9 @@ class PushApi implements PushGateway {
   }) async {
     _checkAccount();
 
-    final token = await FirebaseAuth.instance.currentUser!.getIdToken();
+    final token = await FirebaseAuth.instance.currentUser!.getIdToken().timeout(
+      const Duration(seconds: 15),
+    );
 
     _checkAccount();
 

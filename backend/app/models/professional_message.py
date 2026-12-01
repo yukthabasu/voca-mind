@@ -15,9 +15,20 @@ from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base
+from app.security.encrypted_content import encrypted_content_property
 
 
 class ProfessionalMessage(Base):
+
+
+    def __init__(self, **kwargs):
+        """Bind record identity before encrypting private fields."""
+
+        if "id" in kwargs:
+            identity = kwargs.pop("id")
+            kwargs = {"id": identity, **kwargs}
+
+        super().__init__(**kwargs)
 
     __tablename__ = "professional_messages"
 
@@ -27,7 +38,7 @@ class ProfessionalMessage(Base):
             name="ck_professional_message_sender_role",
         ),
         CheckConstraint(
-            "length(trim(content)) BETWEEN 1 AND 5000",
+            "length(content) >= 49 AND substr(content, 1, 9) = 'vmenc:v1:'",
             name="ck_professional_message_content",
         ),
         Index(
@@ -63,9 +74,16 @@ class ProfessionalMessage(Base):
         nullable=False,
     )
 
-    content: Mapped[str] = mapped_column(
+    _encrypted_content: Mapped[str] = mapped_column(
+        "content",
         Text,
         nullable=False,
+    )
+
+    content = encrypted_content_property(
+        "professional_messages",
+        maximum=5000,
+        require_nonempty=True,
     )
 
     created_at: Mapped[datetime] = mapped_column(

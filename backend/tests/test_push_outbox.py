@@ -278,7 +278,7 @@ def test_generic_push_payload():
 
     assert message.android.notification.visibility == "private"
 
-    assert message.android.ttl == timedelta(seconds=300)
+    assert message.android.ttl == timedelta(seconds=60)
 
 
 def test_push_contains_no_sensitive_metadata():
